@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI(title="NagorikBondhu — নাগরিক বন্ধু AI", version="3.1")
+app = FastAPI(title="NagorikBondhu — নাগরিক বন্ধু AI", version="3.2")
 
 
 def _clean_db_url(url: str) -> str:
@@ -348,7 +348,7 @@ def citizen_chat(req: ChatReq):
     if "জন্ম" in q or "birth" in ql:
         demo_answer = "জন্ম নিবন্ধন সংশোধনের জন্য অনলাইনে BDRIS পোর্টালে আবেদন করতে হয়। আবেদন কপির সাথে বয়স প্রমাণের সনদ (SSC সনদ বা টিকা কার্ড) ও অভিভাবকের NID কপি সংযুক্ত করে নিজ ইউনিয়ন পরিষদ বা সিটি কর্পোরেশন অফিসে জমা দিতে হয়।"
     elif "রাস্তা" in q or "road" in ql:
-        demo_answer = "ভাঙা রাস্তা বা ড্রেনেজ সমস্যার জন্য স্থানীয় সিটি কর্পোরেশন, পৌরসভা বা এলজিইডি (LGED) বরাবর লিখিত অভিযোগ করতে হয়। আপনি আমাদের 'এআই অভিযোগ জেনারেটর' ট্যাব থেকে এখনই একটি আনুষ্ঠানিক অভিযোগপত্র তৈরি করতে পারেন।"
+        demo_answer = "ভাঙা রাস্তা বা ড্রেনেজ সমস্যার জন্য স্থানীয় সিটি কর্পোরেশন, পৌরসভা বা এলজিইডি (LGED) বরাবর লিখিত অভিযোগ করতে হয়। আপনি আমাদের 'এআই সহায়ক ও অভিযোগ তৈরি' ট্যাব থেকে এখনই একটি আনুষ্ঠানিক অভিযোগপত্র তৈরি করতে পারেন।"
     elif "কাগজ" in q or "document" in ql:
         demo_answer = "যেকোনো সরকারি সেবার জন্য সাধারণত: (১) জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন সনদ, (২) সদ্য তোলা পাসপোর্ট সাইজের ছবি, এবং (৩) নাগরিকত্ব বা ঠিকানার প্রমাণপত্র প্রয়োজন হয়।"
     else:
@@ -577,6 +577,8 @@ def update_profile(req: UpdateProfileReq):
         raise HTTPException(status_code=400, detail="সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।")
     if nid and len(nid) < 10:
         raise HTTPException(status_code=400, detail="NID নম্বর কমপক্ষে ১০ ডিজিটের হতে হবে।")
+    if not req.current_password:
+        raise HTTPException(status_code=400, detail="প্রোফাইল আপডেট করতে বর্তমান পাসওয়ার্ড দিন।")
 
     try:
         conn = get_db()
@@ -590,15 +592,16 @@ def update_profile(req: UpdateProfileReq):
             conn.close()
             raise HTTPException(status_code=404, detail="ব্যবহারকারীর অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।")
 
+        if user["password_hash"] != hash_pw(req.current_password):
+            cur.close()
+            conn.close()
+            raise HTTPException(status_code=400, detail="বর্তমান পাসওয়ার্ডটি সঠিক নয়।")
+
         if req.new_password.strip():
-            if not req.current_password:
+            if len(req.new_password.strip()) < 6:
                 cur.close()
                 conn.close()
-                raise HTTPException(status_code=400, detail="নতুন পাসওয়ার্ড সেট করতে বর্তমান পাসওয়ার্ড দিন।")
-            if user["password_hash"] != hash_pw(req.current_password):
-                cur.close()
-                conn.close()
-                raise HTTPException(status_code=400, detail="বর্তমান পাসওয়ার্ডটি সঠিক নয়।")
+                raise HTTPException(status_code=400, detail="নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।")
             new_hash = hash_pw(req.new_password.strip())
             cur.execute("""
                 UPDATE users
@@ -823,6 +826,36 @@ def audit_boq(req: BoqAuditReq):
             "schedule_variance_pct": sched_var_pct
         },
         "overall_alert": anomalies > 0, "anomaly_count": anomalies, "items": line_results
+    }
+
+
+class BoqAskReq(BaseModel):
+    question: str
+    audit_context: dict = {}
+
+
+@app.post("/api/boq/ask")
+def ask_boq_ai(req: BoqAskReq):
+    q = (req.question or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="প্রশ্ন খালি রাখা যাবে না।")
+
+    rates_summary = "\n".join(
+        [f"- {v['name']}: LGED ৳{v['lged']}, PWD ৳{v['pwd']} ({v['unit']})" for v in SCHEDULE_RATES.values()]
+    )
+    ctx_str = json.dumps(req.audit_context, ensure_ascii=False) if req.audit_context else "কোনো অডিট রিপোর্ট এখনো রান করা হয়নি।"
+
+    ai_ans = call_ai_text(
+        f"সরকারি শিডিউল রেট তালিকা:\n{rates_summary}\n\nবর্তমান প্রকল্প অডিট তথ্য:\n{ctx_str}\n\nব্যবহারকারীর প্রশ্ন: {q}\n\nউপরের সরকারি শিডিউল রেট ও প্রকল্পের অডিট তথ্যের আলোকে সহজ বাংলায় স্পষ্ট ও বিশ্লেষণধর্মী উত্তর দিন। কোনো আইটেমের দর সরকারি রেটের চেয়ে ২০%-এর বেশি হলে তা উল্লেখ করুন।",
+        system_instruction="আপনি নাগরিক বন্ধু (NagorikBondhu)-এর সরকারি প্রকল্প ব্যয় ও BOQ অডিট বিশেষজ্ঞ AI সহায়ক।"
+    )
+
+    if ai_ans:
+        return {"source_type": "BOQ AI বিশ্লেষক (OpenAI)", "answer": ai_ans}
+
+    return {
+        "source_type": "BOQ অডিট সহায়ক",
+        "answer": f"আপনার প্রশ্নটি গৃহীত হয়েছে। সরকারি LGED ও PWD শিডিউল অনুযায়ী কোনো কাজের দর নির্ধারিত শিডিউল রেটের চেয়ে ২০%-এর বেশি হলে সেটিকে অতিরিক্ত ব্যয় হিসেবে চিহ্নিত করা হয়। উপরের 'আর্থিক ও দর অডিট চালান' বাটনে ক্লিক করে প্রতিটি আইটেমের বিস্তারিত পার্থক্য যাচাই করতে পারেন।"
     }
 
 
