@@ -1,12 +1,15 @@
 import os
-import json
+import re
 import math
+import hashlib
 import random
+import json
+import shutil
+import tempfile
+import urllib.request
 from datetime import datetime
-from urllib import request as urllib_request
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import psycopg2
@@ -15,328 +18,257 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DEFAULT_NEON_URL = "postgresql://neondb_owner:npg_IKCmYNoWdF47@ep-wild-smoke-be5euaix-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-DEFAULT_GEMINI_KEY = "AQ.Ab8RN6L8G5ndW0OJdC33lZhHl7Ri4E2VOQuj11h2COPRgtp3qQ"
+app = FastAPI(title="NagorikBondhu — নাগরিক বন্ধু AI", version="3.2")
 
-DATABASE_URL = os.getenv("DATABASE_URL") or DEFAULT_NEON_URL
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or DEFAULT_GEMINI_KEY
 
-app = FastAPI(title="নাগরিক বন্ধু (NagorikBondhu) - CivicSphere AI")
+def _clean_db_url(url: str) -> str:
+    if not url:
+        return ""
+    return (
+        url.replace("&channel_binding=require", "")
+        .replace("?channel_binding=require&", "?")
+        .replace("?channel_binding=require", "")
+    )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-if os.path.isdir(STATIC_DIR):
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+# Neon PostgreSQL Database URL (ignore stale supabase.co env if present)
+_env_db = os.getenv("DATABASE_URL", "").strip()
+if not _env_db or "supabase.co" in _env_db:
+    _env_db = (
+        "postgresql://neondb_owner:npg_IKCmYNoWdF47@ep-wild-smoke-be5euaix-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require"
+    )
+
+DATABASE_URL = _clean_db_url(_env_db)
+
+# OpenAI API Key
+OPENAI_API_KEY = os.getenv(
+    "OPENAI_API_KEY",
+    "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",
+).strip()
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+
+# Vercel-safe writable directory (/tmp on Vercel, temp dir locally)
+UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "nagorikbondhu_uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+if os.path.exists("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
+if os.path.exists(UPLOAD_DIR):
+    app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+_DB_INITIALIZED = False
+
+
+def _raw_connect():
+    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor, connect_timeout=12)
+
+
+def ensure_db_ready():
+    global _DB_INITIALIZED
+    if _DB_INITIALIZED:
+        return
+    if init_db():
+        _DB_INITIALIZED = True
 
 
 def get_db():
-    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    ensure_db_ready()
+    return _raw_connect()
 
 
-def log_audit(actor: str, action: str, target_id: str):
-    try:
-        conn = get_db()
-        cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO audit_logs (actor, action, target_id, created_at) VALUES (%s, %s, %s, %s)",
-            (actor, action, target_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        )
-        conn.commit()
-        cur.close()
-        conn.close()
-    except Exception:
-        pass
+def hash_pw(pw: str) -> str:
+    return hashlib.sha256(pw.encode("utf-8")).hexdigest()
 
 
-def call_ai_text(prompt: str, system_instruction: str = "") -> str | None:
-    if not GEMINI_API_KEY:
+def call_ai_text(prompt_text: str, system_instruction: str = "") -> str | None:
+    if not OPENAI_API_KEY:
         return None
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.25, "maxOutputTokens": 900}
-        }
-        if system_instruction:
-            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+    url = "https://api.openai.com/v1/chat/completions"
+    messages = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": prompt_text})
 
-        req = urllib_request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST"
-        )
-        with urllib_request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            candidates = data.get("candidates", [])
-            if candidates:
-                parts = candidates[0].get("content", {}).get("parts", [])
-                if parts and parts[0].get("text"):
-                    return parts[0]["text"].strip()
-    except Exception:
-        return None
+    payload = {
+        "model": OPENAI_MODEL,
+        "messages": messages,
+        "temperature": 0.4,
+    }
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {OPENAI_API_KEY}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            choices = body.get("choices") or []
+            if choices:
+                content = ((choices[0].get("message") or {}).get("content") or "").strip()
+                if content:
+                    return content
+    except Exception as e:
+        print("OpenAI API fallback:", e)
     return None
 
 
-SCHEDULE_RATES = {
-    "bituminous_carpeting_sqm": {
-        "name": "২৫মিমি বিটুমিনাস কার্পেটিং (প্রতি বর্গমিটার)",
-        "lged": 890.0,
-        "pwd": 920.0,
-        "unit": "m²"
-    },
-    "brick_flat_soling_sqm": {
-        "name": "১ম শ্রেণির ইটের সলিং (Brick Soling - প্রতি বর্গমিটার)",
-        "lged": 680.0,
-        "pwd": 710.0,
-        "unit": "m²"
-    },
-    "rcc_concrete_cum": {
-        "name": "আরসিসি ঢালাই কাজ (RCC 1:2:4 - প্রতি ঘনমিটার)",
-        "lged": 11500.0,
-        "pwd": 11900.0,
-        "unit": "m³"
-    },
-    "ms_rebar_kg": {
-        "name": "৬০-গ্রেড এমএস রড (MS Rebar - প্রতি কেজি)",
-        "lged": 96.0,
-        "pwd": 98.5,
-        "unit": "kg"
-    },
-    "earthwork_cum": {
-        "name": "মাটি খনন কাজ (Earthwork - প্রতি ঘনমিটার)",
-        "lged": 320.0,
-        "pwd": 340.0,
-        "unit": "m³"
-    }
-}
-
-
-def compute_boq_audit_data(project_name: str, agency: str, allocated_budget: float, raw_items: list, updated_by: str = "Admin", updated_at: str = ""):
-    agency_key = (agency or "LGED").strip().lower()
-    if agency_key not in ("lged", "pwd"):
-        agency_key = "lged"
-
-    total_benchmark = 0.0
-    total_quoted = 0.0
-    evaluated = []
-
-    for it in raw_items:
-        code = it.get("item_code")
-        qty = float(it.get("quantity") or 0)
-        quoted_unit_rate = float(it.get("quoted_unit_rate") or 0)
-        meta = SCHEDULE_RATES.get(code, {"name": code, "lged": quoted_unit_rate, "pwd": quoted_unit_rate, "unit": "unit"})
-        std_rate = float(meta[agency_key])
-        bench_sub = qty * std_rate
-        quote_sub = qty * quoted_unit_rate
-        total_benchmark += bench_sub
-        total_quoted += quote_sub
-        var_pct = ((quoted_unit_rate - std_rate) / std_rate) * 100.0 if std_rate > 0 else 0.0
-
-        flag = "স্বাভাবিক (Normal)"
-        if var_pct > 15.0:
-            flag = "উচ্চ ঝুঁকি: অতিরিক্ত দর (+15% এর বেশি)"
-        elif var_pct < -15.0:
-            flag = "সতর্কতা: অস্বাভাবিক কম দর (মানহানির ঝুঁকি)"
-
-        evaluated.append({
-            "item_code": code,
-            "name": meta["name"],
-            "unit": meta["unit"],
-            "quantity": qty,
-            "standard_rate": std_rate,
-            "quoted_rate": quoted_unit_rate,
-            "benchmark_subtotal": round(bench_sub, 2),
-            "quoted_subtotal": round(quote_sub, 2),
-            "rate_variance_pct": round(var_pct, 1),
-            "flag": flag
-        })
-
-    sched_var_pct = ((total_quoted - total_benchmark) / total_benchmark) * 100.0 if total_benchmark > 0 else 0.0
-    budget_var_pct = ((total_quoted - allocated_budget) / allocated_budget) * 100.0 if allocated_budget > 0 else 0.0
-
-    return {
-        "project_name": project_name,
-        "agency": agency_key.upper(),
-        "updated_by": updated_by,
-        "updated_at": updated_at,
-        "matrix": {
-            "allocated_budget": round(allocated_budget, 2),
-            "benchmark_schedule_cost": round(total_benchmark, 2),
-            "contractor_quoted_cost": round(total_quoted, 2),
-            "budget_variance_pct": round(budget_var_pct, 1),
-            "schedule_variance_pct": round(sched_var_pct, 1),
-        },
-        "items": evaluated
-    }
-
-
-def init_db():
-    conn = get_db()
-    cur = conn.cursor()
-
-    cur.execute("""
+def init_db() -> bool:
+    if not DATABASE_URL:
+        print("DATABASE_URL not found!")
+        return False
+    try:
+        conn = _raw_connect()
+        cur = conn.cursor()
+        cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY,
-            full_name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
+            full_name TEXT,
+            email TEXT UNIQUE,
             phone TEXT,
-            password_hash TEXT NOT NULL,
-            nid_number TEXT NOT NULL,
-            dob TEXT NOT NULL,
+            password_hash TEXT,
+            nid_number TEXT UNIQUE,
+            dob TEXT,
             role TEXT DEFAULT 'Citizen',
-            is_verified INTEGER DEFAULT 1,
+            is_verified INT DEFAULT 1,
             created_at TEXT
-        );
-    """)
-    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;")
-    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TEXT;")
+        )
+        """)
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT")
 
-    cur.execute("""
+        cur.execute("""
         CREATE TABLE IF NOT EXISTS complaints (
             id SERIAL PRIMARY KEY,
-            tracking_id TEXT UNIQUE NOT NULL,
+            tracking_id TEXT UNIQUE,
             citizen_nid TEXT,
-            external_ref TEXT DEFAULT 'অপেক্ষমাণ (Pending)',
+            external_ref TEXT,
             domain TEXT,
             department TEXT,
             district TEXT DEFAULT 'ঢাকা',
-            area TEXT DEFAULT '',
+            area TEXT DEFAULT 'মিরপুর ১০',
             description TEXT,
             draft_text TEXT,
             status TEXT DEFAULT 'Draft',
             status_history TEXT DEFAULT '[]',
             evidence_note TEXT,
             created_at TEXT
-        );
-    """)
+        )
+        """)
+        cur.execute("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS district TEXT DEFAULT 'ঢাকা'")
+        cur.execute("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS area TEXT DEFAULT 'মিরপুর ১০'")
+        cur.execute("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS status_history TEXT DEFAULT '[]'")
 
-    cur.execute("""
+        cur.execute("""
         CREATE TABLE IF NOT EXISTS hazards (
             id SERIAL PRIMARY KEY,
-            title TEXT NOT NULL,
-            category TEXT NOT NULL,
-            lat DOUBLE PRECISION NOT NULL,
-            lng DOUBLE PRECISION NOT NULL,
-            upvotes INTEGER DEFAULT 1,
+            title TEXT,
+            category TEXT,
+            lat DOUBLE PRECISION,
+            lng DOUBLE PRECISION,
+            upvotes INT DEFAULT 1,
             status TEXT DEFAULT 'Open',
             created_at TEXT
-        );
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS govt_services (
-            id SERIAL PRIMARY KEY,
-            service_name TEXT NOT NULL,
-            ministry TEXT NOT NULL,
-            portal_url TEXT NOT NULL,
-            required_docs TEXT NOT NULL,
-            fee_and_time TEXT NOT NULL
-        );
-    """)
-
-    cur.execute("""
+        )
+        """)
+        cur.execute("""
         CREATE TABLE IF NOT EXISTS audit_logs (
             id SERIAL PRIMARY KEY,
-            actor TEXT,
+            actor_role TEXT,
             action TEXT,
             target_id TEXT,
-            created_at TEXT
-        );
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS boq_projects (
-            id SERIAL PRIMARY KEY,
-            project_name TEXT NOT NULL,
-            agency TEXT NOT NULL,
-            allocated_budget DOUBLE PRECISION NOT NULL,
-            items_json TEXT NOT NULL,
-            updated_by TEXT DEFAULT 'System',
-            updated_at TEXT
-        );
-    """)
-
-    cur.execute("""
-        INSERT INTO users (full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at)
-        VALUES 
-        ('তনয় বিশ্বাস বন্ধন', 'tanay@gmail.com', '01711000000', 'citizen123', '2000269874512', '2000-04-22', 'Citizen', 1, '2026-01-02'),
-        ('সিস্টেম অ্যাডমিনিস্ট্রেটর', 'admin@civicsphere.gov.bd', '01811000000', 'admin123', '1995547891234', '1995-05-12', 'Admin', 1, '2026-01-01')
-        ON CONFLICT (email) DO NOTHING;
-    """)
-
-    cur.execute("SELECT COUNT(*) AS cnt FROM boq_projects;")
-    if cur.fetchone()["cnt"] == 0:
-        default_items = [
-            {"item_code": "bituminous_carpeting_sqm", "quantity": 1500, "quoted_unit_rate": 1250},
-            {"item_code": "brick_flat_soling_sqm", "quantity": 800, "quoted_unit_rate": 700}
-        ]
-        cur.execute(
-            "INSERT INTO boq_projects (project_name, agency, allocated_budget, items_json, updated_by, updated_at) VALUES (%s, %s, %s, %s, %s, %s)",
-            ("উপজেলা সংযোগ সড়ক মেরামত প্রকল্প", "LGED", 2500000.0, json.dumps(default_items, ensure_ascii=False), "System", datetime.now().strftime("%Y-%m-%d %H:%M"))
+            timestamp TEXT
         )
-
-    cur.execute("SELECT COUNT(*) AS cnt FROM govt_services;")
-    if cur.fetchone()["cnt"] == 0:
-        services = [
-            ("ই-পাসপোর্ট আবেদন ও নবায়ন (e-Passport)", "ইমিগ্রেশন ও পাসপোর্ট অধিদপ্তর", "https://www.epassport.gov.bd", "জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন সনদ, অনলাইন আবেদন কপি, ব্যাংক চালান", "৪,০২৫ – ১৩,৮০০ টাকা | ৭–২১ কর্মদিবস"),
-            ("জন্ম ও মৃত্যু নিবন্ধন (BDRIS)", "রেজিস্ট্রার জেনারেলের কার্যালয়", "https://bdris.gov.bd", "হাসপাতালের ছাড়পত্র / টিকা কার্ড, পিতা-মাতার এনআইডি ও জন্ম নিবন্ধন", "৫০–১০০ টাকা | ৫–১৫ কর্মদিবস"),
-            ("নামজারি ও ভূমি সেবা (e-Mutation)", "ভূমি মন্ত্রণালয়", "https://land.gov.bd", "দলিলের কপি, খতিয়ান, খাজনা পরিশোধের রশিদ, এনআইডি ও ছবি", "১,১৭০ টাকা | ২৮ কর্মদিবস"),
-            ("জাতীয় পরিচয়পত্র সেবা (NID Services)", "বাংলাদেশ নির্বাচন কমিশন", "https://services.nidw.gov.bd", "এসএসসি সনদ বা জন্ম নিবন্ধন সনদ, নাগরিকত্ব সনদ", "বিনামূল্যে – ৩৪৫ টাকা | ৭–৩০ কর্মদিবস"),
-            ("জাতীয় ভোক্তা অধিকার অভিযোগ (১৬১২১)", "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর", "https://dncrp.gov.bd", "ক্রয় রশিদ বা ভাউচার, পণ্যের ছবি ও লিখিত বিবরণ", "বিনামূল্যে | আদায়কৃত জরিমানার ২৫% পুরস্কার"),
-            ("জাতীয় জরুরি সেবা ও অভিযোগ প্রতিকার (GRS)", "মন্ত্রিপরিষদ বিভাগ / বাংলাদেশ পুলিশ", "https://www.grs.gov.bd", "ঘটনার বিবরণ, তারিখ, স্থান ও প্রমাণপত্র", "বিনামূল্যে | জরুরি সেবা ৯৯৯")
-        ]
-        cur.executemany(
-            "INSERT INTO govt_services (service_name, ministry, portal_url, required_docs, fee_and_time) VALUES (%s, %s, %s, %s, %s)",
-            services
-        )
-
-    cur.execute("SELECT COUNT(*) AS cnt FROM hazards;")
-    if cur.fetchone()["cnt"] == 0:
-        hazards = [
-            ("মিরপুর ১০ গোলচত্বর সংলগ্ন ভাঙা সড়ক", "ক্ষতিগ্রস্ত রাস্তা", 23.8069, 90.3687, 14, "Open", "2026-04-01"),
-            ("ধানমন্ডি ২৭ ড্রেনেজ জলাবদ্ধতা", "জলাবদ্ধতা", 23.7561, 90.3752, 9, "In Progress", "2026-04-02"),
-            ("উত্তরা সেক্টর ৭ বর্জ্য স্তূপ", "বর্জ্য ব্যবস্থাপনা", 23.8691, 90.3984, 21, "Resolved", "2026-04-03")
-        ]
-        cur.executemany(
-            "INSERT INTO hazards (title, category, lat, lng, upvotes, status, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            hazards
-        )
-
-    cur.execute("SELECT COUNT(*) AS cnt FROM complaints;")
-    if cur.fetchone()["cnt"] == 0:
-        h1 = json.dumps([
-            {"stage": "Draft", "time": "2026-04-01 10:15", "note": "অভিযোগের খসড়া তৈরি করা হয়েছে"},
-            {"stage": "Submitted", "time": "2026-04-01 11:30", "note": "অভিযোগটি পর্যালোচনার জন্য সংরক্ষিত হয়েছে"}
-        ], ensure_ascii=False)
+        """)
         cur.execute("""
-            INSERT INTO complaints (tracking_id, citizen_nid, external_ref, domain, department, district, area, description, draft_text, status, status_history, evidence_note, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """, (
-            "NB-2026-4821", "****-****-4512", "অপেক্ষমাণ (Pending)",
-            "ক্ষতিগ্রস্ত রাস্তা ও অবকাঠামো", "ঢাকা উত্তর সিটি কর্পোরেশন (DNCC)",
-            "ঢাকা", "মিরপুর ১০",
-            "মিরপুর ১০ গোলচত্বর সংলগ্ন প্রধান সড়কে বড় গর্ত ও খোলা ম্যানহোল",
-            "বরাবর,\nপ্রধান প্রকৌশলী,\nঢাকা উত্তর সিটি কর্পোরেশন (DNCC)\n\nবিষয়: ক্ষতিগ্রস্ত রাস্তা ও খোলা ম্যানহোল সংস্কার সংক্রান্ত আবেদন।\n\nজনাব,\nবিনীত নিবেদন এই যে, মিরপুর ১০ এলাকায় প্রধান সড়কে বড় গর্ত তৈরি হওয়ায় জনসাধারণের চলাচলে চরম দুর্ভোগ সৃষ্টি হচ্ছে। দ্রুত সংস্কারের অনুরোধ জানাচ্ছি।",
-            "Submitted", h1, "road_damage_mirpur.jpg", "2026-04-01"
-        ))
+        CREATE TABLE IF NOT EXISTS govt_services (
+            id SERIAL PRIMARY KEY,
+            service_name TEXT,
+            ministry TEXT,
+            fee TEXT,
+            sla_timeline TEXT,
+            portal_url TEXT,
+            last_auto_synced TEXT
+        )
+        """)
 
-    conn.commit()
-    cur.close()
-    conn.close()
+        cur.execute("SELECT COUNT(*) as cnt FROM users")
+        if cur.fetchone()['cnt'] == 0:
+            cur.execute(
+                "INSERT INTO users (full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                ('সিস্টেম অ্যাডমিনিস্ট্রেটর', 'admin@civicsphere.gov.bd', '01811000000', hash_pw('admin123'), '1995547891234', '1995-05-12', 'Admin', 1, '2026-01-01')
+            )
+            cur.execute(
+                "INSERT INTO users (full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                ('তনয় বিশ্বাস বন্ধন', 'tanay@gmail.com', '01711000000', hash_pw('citizen123'), '2000269874512', '2000-04-22', 'Citizen', 1, '2026-01-02')
+            )
+
+        cur.execute("SELECT COUNT(*) as cnt FROM hazards")
+        if cur.fetchone()['cnt'] == 0:
+            demo_hazards = [
+                ("[ডেমো] মিরপুর ১০ গোলচত্বর সংলগ্ন ভাঙা রাস্তা", "ক্ষতিগ্রস্ত রাস্তা", 23.8069, 90.3687, 14, "Open", "2026-11-10"),
+                ("[ডেমো] উত্তরা ৭ নম্বর সেক্টরে জলাবদ্ধতা", "জলাবদ্ধতা", 23.8682, 90.3984, 9, "In Progress", "2026-11-12"),
+                ("[ডেমো] ধানমন্ডি ২৭ নম্বর রাস্তার নষ্ট সড়কবাতি", "নষ্ট সড়কবাতি", 23.7561, 90.3753, 6, "Open", "2026-11-14"),
+                ("[ডেমো] গুলশান ১ বর্জ্য ব্যবস্থাপনা সমস্যা", "বর্জ্য ব্যবস্থাপনা", 23.7808, 90.4161, 11, "Resolved", "2026-11-15")
+            ]
+            for h in demo_hazards:
+                cur.execute("INSERT INTO hazards (title, category, lat, lng, upvotes, status, created_at) VALUES (%s, %s, %s, %s, %s, %s, %s)", h)
+
+        cur.execute("SELECT COUNT(*) as cnt FROM govt_services")
+        if cur.fetchone()['cnt'] == 0:
+            services = [
+                ("কেন্দ্রীয় অভিযোগ প্রতিকার ব্যবস্থা (GRS)", "মন্ত্রিপরিষদ বিভাগ", "বিনামূল্যে (Free)", "১৫–৩০ কার্যদিবস", "https://grs.gov.bd", datetime.now().strftime("%Y-%m-%d %H:%M")),
+                ("দুর্নীতি দমন কমিশন (ACC / দুদক)", "স্বাধীন কমিশন", "বিনামূল্যে (Free)", "হেল্পলাইন ১০৬", "https://acc.org.bd", datetime.now().strftime("%Y-%m-%d %H:%M")),
+                ("জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর (DNCRP)", "বাণিজ্য মন্ত্রণালয়", "বিনামূল্যে (Free)", "৩০ দিনের মধ্যে", "https://dncrp.gov.bd", datetime.now().strftime("%Y-%m-%d %H:%M")),
+                ("স্থানীয় সরকার প্রকৌশল অধিদপ্তর (LGED)", "স্থানীয় সরকার বিভাগ", "বিনামূল্যে (Free)", "১৫–২১ কার্যদিবস", "https://lged.gov.bd", datetime.now().strftime("%Y-%m-%d %H:%M"))
+            ]
+            for s in services:
+                cur.execute("INSERT INTO govt_services (service_name, ministry, fee, sla_timeline, portal_url, last_auto_synced) VALUES (%s, %s, %s, %s, %s, %s)", s)
+
+        conn.commit()
+        cur.close()
+        conn.close()
+        print("NagorikBondhu Neon DB initialized successfully.")
+        return True
+    except Exception as e:
+        print("Neon DB Init Error:", e)
+        return False
 
 
 @app.on_event("startup")
-def on_startup():
-    init_db()
+def startup_event():
+    ensure_db_ready()
+
+
+@app.get("/", response_class=HTMLResponse)
+def read_index():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    static_index = os.path.join(base_dir, "static", "index.html")
+    root_index = os.path.join(base_dir, "index.html")
+    for path in [static_index, root_index]:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                return f.read()
+    return "NagorikBondhu Backend Running. index.html not found."
+
+
+def log_audit(role: str, action: str, target_id: str):
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO audit_logs (actor_role, action, target_id, timestamp) VALUES (%s, %s, %s, %s)",
+            (role, action, target_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        )
+        conn.commit()
+        cur.close()
+        conn.close()
+    except Exception:
+        pass
 
 
 def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -348,19 +280,123 @@ def haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> floa
     return 2 * R * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
-@app.get("/", response_class=HTMLResponse)
-def serve_home():
-    candidates = [
-        os.path.join(BASE_DIR, "static", "index.html"),
-        os.path.join(BASE_DIR, "index.html"),
-        os.path.join(BASE_DIR, "static", "index_2.html"),
-        os.path.join(BASE_DIR, "index_2.html"),
-    ]
-    for fpath in candidates:
-        if os.path.exists(fpath):
-            with open(fpath, "r", encoding="utf-8") as f:
-                return HTMLResponse(f.read())
-    return HTMLResponse("<h1>index.html ফাইলটি খুঁজে পাওয়া যায়নি!</h1>", status_code=404)
+SCHEDULE_RATES = {
+    "earthwork_cum": {"name": "মাটি খনন কাজ (Earthwork - প্রতি ঘনমিটার)", "lged": 320.0, "pwd": 340.0, "unit": "m³"},
+    "brick_flat_soling_sqm": {"name": "১ম শ্রেণির ইটের সলিং (Brick Soling - প্রতি বর্গমিটার)", "lged": 680.0, "pwd": 710.0, "unit": "m²"},
+    "rcc_concrete_cum": {"name": "আরসিসি ঢালাই কাজ (RCC 1:2:4 - প্রতি ঘনমিটার)", "lged": 11500.0, "pwd": 11900.0, "unit": "m³"},
+    "ms_rebar_kg": {"name": "৬০-গ্রেড এমএস রড (MS Rebar - প্রতি কেজি)", "lged": 96.0, "pwd": 98.5, "unit": "kg"},
+    "bituminous_carpeting_sqm": {"name": "২৫মিমি বিটুমিনাস কার্পেটিং (প্রতি বর্গমিটার)", "lged": 890.0, "pwd": 920.0, "unit": "m²"},
+}
+
+
+@app.post("/api/upload-evidence")
+async def upload_evidence(file: UploadFile = File(...)):
+    safe_name = os.path.basename(file.filename or "evidence_file")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stored_name = f"{stamp}_{safe_name}"
+    file_path = os.path.join(UPLOAD_DIR, stored_name)
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        return {
+            "success": True,
+            "filename": safe_name,
+            "stored_name": stored_name,
+            "url": f"/uploads/{stored_name}"
+        }
+    except Exception as e:
+        print("Upload Error:", e)
+        raise HTTPException(status_code=500, detail="ফাইল সংরক্ষণ করতে সমস্যা হয়েছে।")
+
+
+class ChatReq(BaseModel):
+    question: str
+
+
+@app.post("/api/chat")
+def citizen_chat(req: ChatReq):
+    q = req.question.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="প্রশ্ন খালি রাখা যাবে না।")
+
+    verified_link = "https://bangladesh.gov.bd"
+    verified_title = "বাংলাদেশ জাতীয় তথ্য বাতায়ন"
+    ql = q.lower()
+    if "জন্ম" in q or "birth" in ql:
+        verified_link = "https://bdris.gov.bd"
+        verified_title = "জন্ম ও মৃত্যু নিবন্ধন পোর্টাল (BDRIS)"
+    elif "রাস্তা" in q or "road" in ql or "অভিযোগ" in q:
+        verified_link = "https://grs.gov.bd"
+        verified_title = "কেন্দ্রীয় অভিযোগ প্রতিকার ব্যবস্থা (GRS)"
+    elif "কাগজ" in q or "document" in ql or "সেবা" in q:
+        verified_link = "https://services.portal.gov.bd"
+        verified_title = "সরকারি সেবা পোর্টাল"
+
+    ai_reply = call_ai_text(
+        f"নাগরিকের প্রশ্ন: {q}\nবাংলাদেশের প্রেক্ষাপটে সহজ বাংলায় সংক্ষিপ্ত ও স্পষ্ট সহায়ক উত্তর দিন। কোনো কাল্পনিক আইন বা সরকারি নীতি বানাবেন না; সন্দেহ হলে অফিশিয়াল পোর্টাল যাচাই করতে বলুন।",
+        system_instruction="আপনি নাগরিক বন্ধু (NagorikBondhu) প্ল্যাটফর্মের বাংলা এআই নাগরিক সহায়ক।"
+    )
+
+    if ai_reply:
+        return {
+            "source_type": "AI সহায়ক (OpenAI)",
+            "answer": ai_reply,
+            "verified_title": verified_title,
+            "verified_url": verified_link
+        }
+
+    if "জন্ম" in q or "birth" in ql:
+        demo_answer = "জন্ম নিবন্ধন সংশোধনের জন্য অনলাইনে BDRIS পোর্টালে আবেদন করতে হয়। আবেদন কপির সাথে বয়স প্রমাণের সনদ (SSC সনদ বা টিকা কার্ড) ও অভিভাবকের NID কপি সংযুক্ত করে নিজ ইউনিয়ন পরিষদ বা সিটি কর্পোরেশন অফিসে জমা দিতে হয়।"
+    elif "রাস্তা" in q or "road" in ql:
+        demo_answer = "ভাঙা রাস্তা বা ড্রেনেজ সমস্যার জন্য স্থানীয় সিটি কর্পোরেশন, পৌরসভা বা এলজিইডি (LGED) বরাবর লিখিত অভিযোগ করতে হয়। আপনি আমাদের 'এআই সহায়ক ও অভিযোগ তৈরি' ট্যাব থেকে এখনই একটি আনুষ্ঠানিক অভিযোগপত্র তৈরি করতে পারেন।"
+    elif "কাগজ" in q or "document" in ql:
+        demo_answer = "যেকোনো সরকারি সেবার জন্য সাধারণত: (১) জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন সনদ, (২) সদ্য তোলা পাসপোর্ট সাইজের ছবি, এবং (৩) নাগরিকত্ব বা ঠিকানার প্রমাণপত্র প্রয়োজন হয়।"
+    else:
+        demo_answer = "আপনার প্রশ্নটি নাগরিক বন্ধু ডেমো সহায়ক সিস্টেমে প্রক্রিয়াকরণ করা হয়েছে। সুনির্দিষ্ট সরকারি নীতির জন্য নিচের যাচাইকৃত পোর্টাল দেখুন।"
+
+    return {
+        "source_type": "ডেমো সহায়ক উত্তর (Demo Guidance)",
+        "answer": demo_answer,
+        "verified_title": verified_title,
+        "verified_url": verified_link
+    }
+
+
+class DocAskReq(BaseModel):
+    question: str
+    document_text: str
+
+
+@app.post("/api/doc/ask")
+def ask_doc_api(req: DocAskReq):
+    doc_txt = (req.document_text or "").strip()
+    q = (req.question or "").strip()
+    if not doc_txt:
+        return {"found": False, "answer": "আগে একটি PDF ফাইল আপলোড করুন। অনুমান করে কোনো উত্তর দেওয়া হয় না।"}
+    if not q:
+        return {"found": False, "answer": "অনুগ্রহ করে আপনার প্রশ্ন বা শব্দ লিখুন।"}
+
+    ai_ans = call_ai_text(
+        f"নিচের PDF ডকুমেন্টের তথ্য অনুযায়ী প্রশ্নের উত্তর দিন। ডকুমেন্টে উত্তর না থাকলে স্পষ্টভাবে বলুন যে ডকুমেন্টে তথ্যটি নেই; নিজের থেকে বানিয়ে কিছু লিখবেন না।\n\nডকুমেন্ট:\n{doc_txt[:12000]}\n\nপ্রশ্ন: {q}",
+        system_instruction="আপনি শুধুমাত্র প্রদত্ত PDF ডকুমেন্টের তথ্যের ভিত্তিতে উত্তর প্রদান করবেন।"
+    )
+    if ai_ans:
+        return {"found": True, "source_type": "AI ডকুমেন্ট বিশ্লেষণ (OpenAI)", "answer": ai_ans}
+
+    keywords = [w for w in q.split() if len(w) > 2]
+    sentences = doc_txt.split("।")
+    matches = [s.strip() for s in sentences if any(k.lower() in s.lower() for k in keywords)]
+    if matches:
+        return {
+            "found": True,
+            "source_type": "ডকুমেন্ট রেফারেন্স ফলাফল",
+            "answer": f"<strong>আপলোডকৃত ডকুমেন্ট থেকে প্রাপ্ত প্রাসঙ্গিক অংশ:</strong><br><br>\"{'। '.join(matches[:3])}।\""
+        }
+    return {
+        "found": False,
+        "source_type": "ডকুমেন্ট রেফারেন্স ফলাফল",
+        "answer": "আপলোডকৃত PDF ডকুমেন্টে আপনার প্রশ্নের সাথে সরাসরি মিলে এমন কোনো তথ্য খুঁজে পাওয়া যায়নি।"
+    }
 
 
 class LoginReq(BaseModel):
@@ -371,45 +407,47 @@ class LoginReq(BaseModel):
 
 @app.post("/api/auth/login")
 def login(req: LoginReq):
-    ident = (req.identifier or req.email or "").strip()
-    if not ident or not req.password:
-        raise HTTPException(status_code=400, detail="ইমেইল বা মোবাইল নম্বর এবং পাসওয়ার্ড দিন।")
+    raw_ident = (req.identifier or req.email or "").strip()
+    ident_email = raw_ident.lower()
+    ident_phone = re.sub(r"\D", "", raw_ident)
+    if ident_phone.startswith("880") and len(ident_phone) == 13:
+        ident_phone = "0" + ident_phone[3:]
 
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("""
-        SELECT id, full_name, email, phone, nid_number, dob, role, is_verified, created_at
-        FROM users
-        WHERE (LOWER(email) = LOWER(%s) OR phone = %s) AND password_hash = %s
-    """, (ident, ident, req.password))
-    user = cur.fetchone()
-    cur.close()
-    conn.close()
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT")
+        cur.execute(
+            "SELECT * FROM users WHERE (LOWER(email) = %s OR phone = %s) AND password_hash = %s",
+            (ident_email, ident_phone, hash_pw(req.password))
+        )
+        user = cur.fetchone()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print("Login DB Error:", e)
+        raise HTTPException(status_code=500, detail=f"ডাটাবেজ সংযোগে সমস্যা হয়েছে: {str(e)}")
 
-    if not user:
-        raise HTTPException(status_code=401, detail="ভুল ইমেইল/মোবাইল নম্বর অথবা পাসওয়ার্ড।")
-
-    nid = user["nid_number"] or ""
-    masked = f"****-****-{nid[-4:]}" if len(nid) >= 4 else "****"
-    log_audit(user["role"], f"সফল লগইন: {user['email']}", user["email"])
-    return {
-        "success": True,
-        "user": {
-            "id": user["id"],
-            "full_name": user["full_name"],
-            "email": user["email"],
-            "phone": user.get("phone") or "",
-            "role": user["role"],
-            "nid_number": nid,
-            "nid_masked": masked,
-            "dob": user.get("dob") or "",
-            "created_at": user.get("created_at") or "",
-            "is_verified": bool(user["is_verified"])
+    if user:
+        log_audit(user["role"], f"লগইন সেশন ({user['email']})", f"USR-{user['id']}")
+        return {
+            "success": True,
+            "user": {
+                "id": user["id"],
+                "full_name": user["full_name"] or "",
+                "email": user["email"] or "",
+                "phone": user.get("phone") or "",
+                "nid_number": user["nid_number"] or "",
+                "dob": user["dob"] or "",
+                "role": user["role"] or "Citizen",
+                "created_at": user["created_at"] or "",
+                "nid_masked": f"****-****-{user['nid_number'][-4:]}" if user["nid_number"] and len(user["nid_number"]) >= 4 else (user["nid_number"] or "****")
+            }
         }
-    }
+    raise HTTPException(status_code=401, detail="ভুল ইমেইল / মোবাইল নম্বর অথবা পাসওয়ার্ড দেওয়া হয়েছে।")
 
 
-class RegisterReq(BaseModel):
+class RegReq(BaseModel):
     full_name: str
     email: str
     phone: str = ""
@@ -419,232 +457,193 @@ class RegisterReq(BaseModel):
 
 
 @app.post("/api/auth/register")
-def register(req: RegisterReq):
-    if len(req.nid_number.strip()) < 10:
-        raise HTTPException(status_code=400, detail="সঠিক ১০, ১৩ বা ১৭ ডিজিটের NID নম্বর দিন।")
-    if len(req.password.strip()) < 6:
-        raise HTTPException(status_code=400, detail="পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।")
+def register(req: RegReq):
+    full_name = (req.full_name or "").strip()
+    email = (req.email or "").strip().lower()
+    phone = re.sub(r"\D", "", req.phone or "")
+    if phone.startswith("880") and len(phone) == 13:
+        phone = "0" + phone[3:]
+    nid = re.sub(r"\D", "", req.nid_number or "")
+    dob = (req.dob or "2000-01-01").strip() or "2000-01-01"
 
-    phone_clean = req.phone.strip()
-    if phone_clean and (not phone_clean.isdigit() or len(phone_clean) != 11):
-        raise HTTPException(status_code=400, detail="সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।")
+    if not full_name:
+        raise HTTPException(status_code=400, detail="আপনার পূর্ণ নাম লিখুন।")
+    if not re.match(r"^[a-zA-Z0-9._%+-]+@gmail\.com$", email):
+        raise HTTPException(status_code=400, detail="সঠিক @gmail.com ইমেইল ঠিকানা ব্যবহার করুন।")
+    if not re.match(r"^01[3-9]\d{8}$", phone):
+        raise HTTPException(status_code=400, detail="সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।")
+    if len(nid) < 10:
+        raise HTTPException(status_code=400, detail="সঠিক এনআইডি (NID) নম্বর দিন (কমপক্ষে ১০ ডিজিট)।")
 
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT id FROM users WHERE LOWER(email) = LOWER(%s)", (req.email.strip(),))
-    if cur.fetchone():
-        cur.close()
-        conn.close()
-        raise HTTPException(status_code=400, detail="এই ইমেইল ঠিকানাটি ইতিমধ্যে নিবন্ধিত আছে।")
-
-    if phone_clean:
-        cur.execute("SELECT id FROM users WHERE phone = %s", (phone_clean,))
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT")
+        cur.execute("SELECT id FROM users WHERE LOWER(email) = %s OR nid_number = %s", (email, nid))
         if cur.fetchone():
             cur.close()
             conn.close()
-            raise HTTPException(status_code=400, detail="এই মোবাইল নম্বরটি ইতিমধ্যে নিবন্ধিত আছে।")
+            raise HTTPException(status_code=400, detail="এই ইমেইল অথবা NID নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।")
 
-    created_today = datetime.now().strftime("%Y-%m-%d")
-    cur.execute(
-        "INSERT INTO users (full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at) VALUES (%s, %s, %s, %s, %s, %s, 'Citizen', 1, %s) RETURNING id",
-        (req.full_name.strip(), req.email.strip(), phone_clean, req.password, req.nid_number.strip(), req.dob, created_today)
-    )
-    new_id = cur.fetchone()["id"]
-    conn.commit()
-    cur.close()
-    conn.close()
+        cur.execute("""
+            INSERT INTO users (full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at) 
+            VALUES (%s, %s, %s, %s, %s, %s, 'Citizen', 1, %s)
+            RETURNING id
+        """, (full_name, email, phone, hash_pw(req.password), nid, dob, datetime.now().strftime("%Y-%m-%d")))
 
-    nid = req.nid_number.strip()
-    masked = f"****-****-{nid[-4:]}"
-    log_audit("Citizen", f"নতুন নাগরিক নিবন্ধন: {req.email}", req.email)
-    return {
-        "success": True,
-        "user": {
-            "id": new_id,
-            "full_name": req.full_name.strip(),
-            "email": req.email.strip(),
-            "phone": phone_clean,
-            "role": "Citizen",
-            "nid_number": nid,
-            "nid_masked": masked,
-            "dob": req.dob,
-            "created_at": created_today,
-            "is_verified": True
-        }
-    }
+        uid = cur.fetchone()['id']
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        log_audit("Citizen", f"নতুন নাগরিক নিবন্ধন (****{nid[-4:]})", f"USR-{uid}")
+        return {"success": True, "message": "নিবন্ধন সফল হয়েছে! এখন ইমেইল বা মোবাইল নম্বর দিয়ে লগইন করুন।"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("Register Error:", e)
+        raise HTTPException(status_code=500, detail=f"ডাটাবেজ ত্রুটি: {str(e)}")
 
 
-class ProfileGetReq(BaseModel):
+class UserProfileOut(BaseModel):
     email: str
 
 
 @app.post("/api/auth/profile")
-def get_user_profile(req: ProfileGetReq):
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute(
-        "SELECT id, full_name, email, phone, nid_number, dob, role, is_verified, created_at FROM users WHERE LOWER(email) = LOWER(%s)",
-        (req.email.strip(),)
-    )
-    u = cur.fetchone()
-    cur.close()
-    conn.close()
-    if not u:
-        raise HTTPException(status_code=404, detail="ব্যবহারকারী খুঁজে পাওয়া যায়নি।")
-    nid = u["nid_number"] or ""
-    return {
-        "success": True,
-        "profile": {
-            "id": u["id"],
-            "full_name": u["full_name"],
-            "email": u["email"],
-            "phone": u.get("phone") or "",
-            "nid_number": nid,
-            "nid_masked": f"****-****-{nid[-4:]}" if len(nid) >= 4 else "****",
-            "dob": u.get("dob") or "",
-            "role": u["role"],
-            "created_at": u.get("created_at") or "",
-            "is_verified": bool(u["is_verified"])
+def get_user_profile(req: UserProfileOut):
+    email = (req.email or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="ইমেইল প্রয়োজন।")
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT")
+        cur.execute(
+            "SELECT id, full_name, email, phone, nid_number, dob, role, is_verified, created_at FROM users WHERE LOWER(email) = %s",
+            (email,)
+        )
+        user = cur.fetchone()
+        cur.close()
+        conn.close()
+        if not user:
+            raise HTTPException(status_code=404, detail="ব্যবহারকারীর প্রোফাইল পাওয়া যায়নি।")
+        return {
+            "success": True,
+            "profile": {
+                "id": user["id"],
+                "full_name": user["full_name"] or "",
+                "email": user["email"] or "",
+                "phone": user.get("phone") or "",
+                "nid_number": user["nid_number"] or "",
+                "nid_masked": f"****-****-{user['nid_number'][-4:]}" if user["nid_number"] and len(user["nid_number"]) >= 4 else (user["nid_number"] or "****"),
+                "dob": user["dob"] or "",
+                "role": user["role"] or "Citizen",
+                "is_verified": user["is_verified"],
+                "created_at": user["created_at"] or ""
+            }
         }
-    }
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("Get Profile Error:", e)
+        raise HTTPException(status_code=500, detail=f"প্রোফাইল লোড করতে সমস্যা হয়েছে: {str(e)}")
 
 
-class ProfileUpdateReq(BaseModel):
+class UpdateProfileReq(BaseModel):
     email: str
     full_name: str
     phone: str = ""
     nid_number: str = ""
     dob: str = ""
-    current_password: str
+    current_password: str = ""
     new_password: str = ""
 
 
 @app.post("/api/auth/update-profile")
-def update_user_profile(req: ProfileUpdateReq):
-    if not req.current_password:
-        raise HTTPException(status_code=400, detail="তথ্য পরিবর্তন করতে বর্তমান পাসওয়ার্ড প্রদান করা আবশ্যক।")
-    if not req.full_name.strip():
+def update_profile(req: UpdateProfileReq):
+    target_email = (req.email or "").strip().lower()
+    full_name = (req.full_name or "").strip()
+    phone = re.sub(r"\D", "", req.phone or "")
+    if phone.startswith("880") and len(phone) == 13:
+        phone = "0" + phone[3:]
+    nid = re.sub(r"\D", "", req.nid_number or "")
+    dob = (req.dob or "").strip()
+
+    if not target_email:
+        raise HTTPException(status_code=400, detail="ইমেইল ঠিকানা আবশ্যক।")
+    if not full_name:
         raise HTTPException(status_code=400, detail="পূর্ণ নাম খালি রাখা যাবে না।")
+    if phone and not re.match(r"^01[3-9]\d{8}$", phone):
+        raise HTTPException(status_code=400, detail="সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।")
+    if nid and len(nid) < 10:
+        raise HTTPException(status_code=400, detail="NID নম্বর কমপক্ষে ১০ ডিজিটের হতে হবে।")
+    if not req.current_password:
+        raise HTTPException(status_code=400, detail="প্রোফাইল আপডেট করতে বর্তমান পাসওয়ার্ড দিন।")
 
-    phone_clean = req.phone.strip()
-    if phone_clean and (not phone_clean.isdigit() or len(phone_clean) != 11):
-        raise HTTPException(status_code=400, detail="সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।")
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT")
+        cur.execute("SELECT * FROM users WHERE LOWER(email) = %s", (target_email,))
+        user = cur.fetchone()
 
-    nid_clean = req.nid_number.strip()
-    if nid_clean and len(nid_clean) < 10:
-        raise HTTPException(status_code=400, detail="সঠিক ১০, ১৩ বা ১৭ ডিজিটের NID নম্বর দিন।")
-
-    if req.new_password.strip() and len(req.new_password.strip()) < 6:
-        raise HTTPException(status_code=400, detail="নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।")
-
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute(
-        "SELECT id, full_name, email, phone, password_hash, nid_number, dob, role, is_verified, created_at FROM users WHERE LOWER(email) = LOWER(%s)",
-        (req.email.strip(),)
-    )
-    user = cur.fetchone()
-    if not user:
-        cur.close()
-        conn.close()
-        raise HTTPException(status_code=404, detail="ব্যবহারকারীর অ্যাকাউন্ট পাওয়া যায়নি।")
-
-    if user["password_hash"] != req.current_password:
-        cur.close()
-        conn.close()
-        raise HTTPException(status_code=401, detail="বর্তমান পাসওয়ার্ডটি সঠিক নয়! তথ্য আপডেট বাতিল করা হয়েছে।")
-
-    if phone_clean:
-        cur.execute("SELECT id FROM users WHERE phone = %s AND id != %s", (phone_clean, user["id"]))
-        if cur.fetchone():
+        if not user:
             cur.close()
             conn.close()
-            raise HTTPException(status_code=400, detail="এই মোবাইল নম্বরটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।")
+            raise HTTPException(status_code=404, detail="ব্যবহারকারীর অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।")
 
-    final_password = req.new_password.strip() if req.new_password.strip() else user["password_hash"]
-    final_nid = nid_clean if nid_clean else user["nid_number"]
-    final_dob = req.dob.strip() if req.dob.strip() else user["dob"]
+        if user["password_hash"] != hash_pw(req.current_password):
+            cur.close()
+            conn.close()
+            raise HTTPException(status_code=400, detail="বর্তমান পাসওয়ার্ডটি সঠিক নয়।")
 
-    cur.execute("""
-        UPDATE users
-        SET full_name = %s, phone = %s, nid_number = %s, dob = %s, password_hash = %s
-        WHERE id = %s
-    """, (req.full_name.strip(), phone_clean, final_nid, final_dob, final_password, user["id"]))
-    conn.commit()
-    cur.close()
-    conn.close()
+        if req.new_password.strip():
+            if len(req.new_password.strip()) < 6:
+                cur.close()
+                conn.close()
+                raise HTTPException(status_code=400, detail="নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।")
+            new_hash = hash_pw(req.new_password.strip())
+            cur.execute("""
+                UPDATE users
+                SET full_name = %s, phone = %s, nid_number = %s, dob = %s, password_hash = %s
+                WHERE LOWER(email) = %s
+            """, (full_name, phone, nid or user["nid_number"], dob or user["dob"], new_hash, target_email))
+        else:
+            cur.execute("""
+                UPDATE users
+                SET full_name = %s, phone = %s, nid_number = %s, dob = %s
+                WHERE LOWER(email) = %s
+            """, (full_name, phone, nid or user["nid_number"], dob or user["dob"], target_email))
 
-    masked = f"****-****-{final_nid[-4:]}" if len(final_nid) >= 4 else "****"
-    log_audit(user["role"], f"প্রোফাইল তথ্য হালনাগাদ: {user['email']}", user["email"])
-    return {
-        "success": True,
-        "user": {
-            "id": user["id"],
-            "full_name": req.full_name.strip(),
-            "email": user["email"],
-            "phone": phone_clean,
-            "role": user["role"],
-            "nid_number": final_nid,
-            "nid_masked": masked,
-            "dob": final_dob,
-            "created_at": user.get("created_at") or "",
-            "is_verified": bool(user["is_verified"])
+        conn.commit()
+        cur.execute(
+            "SELECT id, full_name, email, phone, nid_number, dob, role, is_verified, created_at FROM users WHERE LOWER(email) = %s",
+            (target_email,)
+        )
+        updated_user = cur.fetchone()
+        cur.close()
+        conn.close()
+
+        log_audit(updated_user["role"], f"প্রোফাইল আপডেট ({updated_user['email']})", f"USR-{updated_user['id']}")
+        return {
+            "success": True,
+            "user": {
+                "id": updated_user["id"],
+                "full_name": updated_user["full_name"] or "",
+                "email": updated_user["email"] or "",
+                "phone": updated_user.get("phone") or "",
+                "nid_number": updated_user["nid_number"] or "",
+                "nid_masked": f"****-****-{updated_user['nid_number'][-4:]}" if updated_user["nid_number"] and len(updated_user["nid_number"]) >= 4 else (updated_user["nid_number"] or "****"),
+                "dob": updated_user["dob"] or "",
+                "role": updated_user["role"] or "Citizen",
+                "created_at": updated_user["created_at"] or ""
+            }
         }
-    }
-
-
-class ChatReq(BaseModel):
-    message: str
-
-
-@app.post("/api/ai/chat")
-def civic_ai_chat(req: ChatReq):
-    msg = req.message.strip()
-    m = msg.lower()
-
-    if any(k in m for k in ["জন্ম", "birth", "nibondhon", "bdris"]):
-        fallback_ans = (
-            "জন্ম নিবন্ধন নতুন আবেদন বা সংশোধনের জন্য অনলাইনে bdris.gov.bd পোর্টালে আবেদন করতে হয়। "
-            "প্রয়োজনীয় কাগজপত্র: পিতা-মাতার এনআইডি (NID) ও জন্ম নিবন্ধন সনদ, হাসপাতালের ছাড়পত্র বা টিকা কার্ড। "
-            "আবেদন প্রিন্ট করে সংশ্লিষ্ট ইউনিয়ন পরিষদ বা সিটি কর্পোরেশন কার্যালয়ে জমা দিন।"
-        )
-        link_title, link_url = "জন্ম ও মৃত্যু নিবন্ধন পোর্টাল (BDRIS)", "https://bdris.gov.bd"
-    elif any(k in m for k in ["পাসপোর্ট", "passport"]):
-        fallback_ans = (
-            "ই-পাসপোর্টের জন্য epassport.gov.bd পোর্টালে অনলাইনে ফর্ম পূরণ করে ব্যাংক চালানের মাধ্যমে ফি জমা দিন। "
-            "নির্ধারিত তারিখে এনআইডি (NID) ও আবেদন কপিসহ আঞ্চলিক পাসপোর্ট অফিসে বায়োমেট্রিক প্রদান করুন।"
-        )
-        link_title, link_url = "ই-পাসপোর্ট পোর্টাল (e-Passport)", "https://www.epassport.gov.bd"
-    elif any(k in m for k in ["ভোক্তা", "দাম", "mrp", "consumer", "১৬১২১"]):
-        fallback_ans = (
-            "পণ্যের নির্ধারিত খুচরা মূল্যের (MRP) চেয়ে বেশি দাম নিলে বা ভেজাল পণ্য বিক্রি করলে ক্রয় রশিদসহ "
-            "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তরের হেল্পলাইন ১৬১২১ নম্বরে অভিযোগ করুন। অভিযোগ প্রমাণিত হলে জরিমানার ২৫% পুরস্কার পাবেন।"
-        )
-        link_title, link_url = "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর", "https://dncrp.gov.bd"
-    elif any(k in m for k in ["রাস্তা", "ড্রেন", "বর্জ্য", "road", "drain", "অভিযোগ"]):
-        fallback_ans = (
-            "এলাকার ভাঙা রাস্তা, জলাবদ্ধতা বা বর্জ্য সমস্যার জন্য 'এআই সহায়ক ও অভিযোগ তৈরি' ট্যাবে গিয়ে জেলা ও এলাকার নাম দিয়ে অভিযোগপত্র তৈরি করুন। "
-            "এছাড়া কেন্দ্রীয় অভিযোগ প্রতিকার ব্যবস্থা (GRS) পোর্টালেও অনলাইনে অভিযোগ জমা দেওয়া যায়।"
-        )
-        link_title, link_url = "কেন্দ্রীয় অভিযোগ প্রতিকার ব্যবস্থা (GRS)", "https://www.grs.gov.bd"
-    else:
-        fallback_ans = (
-            "সরকারি যেকোনো সেবার জন্য সাধারণত জাতীয় পরিচয়পত্র (NID), সদ্য তোলা পাসপোর্ট সাইজের ছবি, "
-            "নাগরিকত্ব সনদ এবং প্রযোজ্য ক্ষেত্রে ব্যাংক চালানের কপি প্রয়োজন হয়। নির্দিষ্ট সেবার তথ্য জানতে 'সরকারি সেবা নির্দেশিকা' দেখুন অথবা ৩৩৩ নম্বরে কল করুন।"
-        )
-        link_title, link_url = "বাংলাদেশ জাতীয় তথ্য বাতায়ন", "https://bangladesh.gov.bd"
-
-    ai_reply = call_ai_text(
-        f"নাগরিকের প্রশ্ন: {msg}\n\nবাংলাদেশের সরকারি সেবা ও নাগরিক অধিকারের আলোকে সংক্ষিপ্ত, নির্ভুল ও সহজ বাংলায় উত্তর দিন।",
-        system_instruction="আপনি নাগরিক বন্ধু (NagorikBondhu)-এর বাংলা এআই সহায়ক। বাংলাদেশের সরকারি সেবা, আইন ও নাগরিক প্রক্রিয়া সম্পর্কে সহজ, ভদ্র ও নির্ভুল বাংলায় তথ্য দিন।"
-    )
-
-    return {
-        "source_type": "AI-চালিত নির্দেশিকা (AI Guidance)",
-        "answer": ai_reply if ai_reply else fallback_ans,
-        "verified_link_title": link_title,
-        "verified_link_url": link_url
-    }
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("Profile Update Error:", e)
+        raise HTTPException(status_code=400, detail=f"প্রোফাইল আপডেট করতে সমস্যা হয়েছে: {str(e)}")
 
 
 class AnalyzeReq(BaseModel):
@@ -652,43 +651,45 @@ class AnalyzeReq(BaseModel):
     district: str = "ঢাকা"
     area: str = ""
     category: str = ""
+    lang: str = "bn"
 
 
-@app.post("/api/ai/analyze")
+@app.post("/api/assistant/analyze")
 def analyze_issue(req: AnalyzeReq):
     p = (req.prompt + " " + req.category).lower()
-    if any(k in p for k in ["consumer", "ভোক্তা", "mrp", "দাম", "অতিরিক্ত"]):
-        domain, dept, law = "ভোক্তা অধিকার ও বাজার তদারকি", "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর (DNCRP)", "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯"
-    elif any(k in p for k in ["bribe", "ঘুষ", "দুর্নীতি", "corruption"]):
-        domain, dept, law = "দুর্নীতি ও অনিয়ম প্রতিরোধ", "দুর্নীতি দমন কমিশন (দুদক) / GRS সেল", "দুর্নীতি দমন কমিশন আইন, ২০০৪"
+    if any(k in p for k in ["bribe", "ghush", "ঘুষ", "দুর্নীতি", "corruption"]):
+        domain, dept, law = "দুর্নীতি ও ঘুষ প্রতিরোধ", "দুর্নীতি দমন কমিশন (ACC / দুদক)", "দুর্নীতি প্রতিরোধ আইন, ১৯৪৭"
+    elif any(k in p for k in ["price", "mrp", "দাম", "overcharge", "ভোক্তা"]):
+        domain, dept, law = "ভোক্তা অধিকার সংরক্ষণ", "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর (DNCRP)", "ভোক্তা অধিকার সংরক্ষণ আইন, ২০০৯"
     elif any(k in p for k in ["water", "জলাবদ্ধতা", "ড্রেন", "drain"]):
-        domain, dept, law = "জলাবদ্ধতা ও পয়ঃনিষ্কাশন", "ওয়াসা (WASA) / সিটি কর্পোরেশন", "স্থানীয় সরকার (সিটি কর্পোরেশন) আইন, ২০০৯"
+        domain, dept, law = "জলাবদ্ধতা ও পয়ঃনিষ্কাশন", "ওয়াসা (WASA) / সিটি কর্পোরেশন", "স্থানীয় সরকার (সিটি কর্পোরেশন) আইন, ২০০৯"
     elif any(k in p for k in ["waste", "বর্জ্য", "ময়লা", "garbage"]):
         domain, dept, law = "বর্জ্য ব্যবস্থাপনা ও পরিচ্ছন্নতা", "সিটি কর্পোরেশন / পৌরসভা বর্জ্য ব্যবস্থাপনা বিভাগ", "স্থানীয় সরকার আইন, ২০০৯"
     elif any(k in p for k in ["light", "বাতি", "streetlight"]):
-        domain, dept, law = "সড়কবাতি ও বিদ্যুৎ", "সিটি কর্পোরেশন বিদ্যুৎ বিভাগ / ডিপিডিসি", "বিদ্যুৎ আইন, ২০১৮"
+        domain, dept, law = "সড়কবাতি ও বিদ্যুৎ", "সিটি কর্পোরেশন বিদ্যুৎ বিভাগ / ডিপিডিসি", "বিদ্যুৎ আইন, ২০১৮"
     else:
         domain, dept, law = "ক্ষতিগ্রস্ত রাস্তা ও অবকাঠামো", "সিটি কর্পোরেশন / এলজিইডি (LGED)", "স্থানীয় সরকার প্রকৌশল বিধিমালা"
 
     loc_text = f"জেলা: {req.district}, এলাকা: {req.area}" if req.area else f"জেলা: {req.district}"
 
     ai_draft = call_ai_text(
-        f"জেলা: {req.district}\nএলাকা: {req.area or 'নির্ধারিত নয়'}\nক্যাটাগরি: {req.category or domain}\nকর্তৃপক্ষ: {dept}\nপ্রযোজ্য আইন: {law}\nসমস্যার বিবরণ: {req.prompt}\n\nউপরের তথ্যের ভিত্তিতে একটি পরিশীলিত ও আনুষ্ঠানিক বাংলা নাগরিক অভিযোগপত্র তৈরি করুন।",
-        system_instruction="আপনি বাংলাদেশের নাগরিক অভিযোগপত্র খসড়া তৈরির সহায়ক। নির্ভুল ও প্রাঞ্জল বাংলায় আনুষ্ঠানিক আবেদনপত্র লিখুন।"
+        f"জেলা: {req.district}\nএলাকা: {req.area or 'নির্ধারিত নয়'}\nক্যাটাগরি: {req.category or domain}\nকর্তৃপক্ষ: {dept}\nপ্রযোজ্য আইন: {law}\nসমস্যার বিবরণ: {req.prompt}\n\nউপরের তথ্যের ভিত্তিতে একটি পরিশীলিত ও আনুষ্ঠানিক বাংলা নাগরিক অভিযোগপত্র তৈরি করুন।",
+        system_instruction="আপনি বাংলাদেশের নাগরিক অভিযোগপত্র খসড়া তৈরির সহায়ক। নির্ভুল ও প্রাঞ্জল বাংলায় আনুষ্ঠানিক আবেদনপত্র লিখুন।"
     )
 
     draft = ai_draft if ai_draft else (
         f"বরাবর,\n"
-        f"দায়িত্বপ্রাপ্ত কর্মকর্তা,\n"
+        f"দায়িত্বপ্রাপ্ত কর্মকর্তা,\n"
         f"{dept}\n"
         f"{loc_text}\n\n"
         f"বিষয়: {domain} সংক্রান্ত আনুষ্ঠানিক নাগরিক অভিযোগ।\n\n"
         f"জনাব,\n"
-        f"বিনীত নিবেদন এই যে, আমি {loc_text} এলাকার একজন সচেতন নাগরিক। আমাদের এলাকায় নিচের সমস্যাটি জনদুর্ভোগ সৃষ্টি করছে:\n"
+        f"বিনীত নিবেদন এই যে, আমি {loc_text} এলাকার একজন সচেতন নাগরিক। আমাদের এলাকায় নিচের সমস্যাটি জনদুর্ভোগ সৃষ্টি করছে:\n"
         f"\" {req.prompt} \"\n\n"
-        f"প্রযোজ্য আইন/বিধি ({law}) অনুযায়ী বিষয়টি দ্রুত তদন্তপূর্বক প্রয়োজনীয় ব্যবস্থা গ্রহণের জন্য বিনীত অনুরোধ জানাচ্ছি।\n\n"
+        f"প্রযোজ্য আইন/বিধি ({law}) অনুযায়ী বিষয়টি দ্রুত তদন্তপূর্বক প্রয়োজনীয় ব্যবস্থা গ্রহণের জন্য বিনীত অনুরোধ জানাচ্ছি।\n\n"
         f"বিনীত নিবেদক,\n"
-        f"একজন ভুক্তভোগী নাগরিক"
+        f"একজন ভুক্তভোগী নাগরিক\n"
+        f"[দ্রষ্টব্য: এটি নাগরিক বন্ধু এআই জেনারেটেড খসড়া অভিযোগ]"
     )
     return {"domain": domain, "department": dept, "law": law, "draft": draft}
 
@@ -708,7 +709,7 @@ class ComplaintReq(BaseModel):
 def create_complaint(req: ComplaintReq):
     tracking_id = f"NB-2026-{random.randint(1200, 9999)}"
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-    init_history = json.dumps([{"stage": "Draft", "time": now_str, "note": "অভিযোগের খসড়া তৈরি ও সংরক্ষণ করা হয়েছে"}], ensure_ascii=False)
+    init_history = json.dumps([{"stage": "Draft", "time": now_str, "note": "অভিযোগের খসড়া তৈরি ও সংরক্ষণ করা হয়েছে"}], ensure_ascii=False)
 
     conn = get_db()
     cur = conn.cursor()
@@ -748,7 +749,7 @@ def update_complaint_status(tracking_id: str, req: StatusUpdateReq):
     if not row:
         cur.close()
         conn.close()
-        raise HTTPException(status_code=404, detail="অভিযোগ খুঁজে পাওয়া যায়নি")
+        raise HTTPException(status_code=404, detail="অভিযোগ খুঁজে পাওয়া যায়নি")
 
     try:
         history = json.loads(row["status_history"] or "[]")
@@ -756,7 +757,7 @@ def update_complaint_status(tracking_id: str, req: StatusUpdateReq):
         history = []
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-    history.append({"stage": req.status, "time": now_str, "note": f"অবস্থা '{req.status}'-এ পরিবর্তন করা হয়েছে"})
+    history.append({"stage": req.status, "time": now_str, "note": f"অবস্থা '{req.status}'-এ পরিবর্তন করা হয়েছে"})
     new_ref = req.external_ref if req.external_ref else row["external_ref"]
 
     cur.execute(
@@ -775,37 +776,6 @@ def get_boq_rates():
     return SCHEDULE_RATES
 
 
-@app.get("/api/boq/current")
-def get_current_boq():
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM boq_projects ORDER BY id DESC LIMIT 1")
-    row = cur.fetchone()
-    cur.close()
-    conn.close()
-
-    if not row:
-        default_items = [
-            {"item_code": "bituminous_carpeting_sqm", "quantity": 1500, "quoted_unit_rate": 1250},
-            {"item_code": "brick_flat_soling_sqm", "quantity": 800, "quoted_unit_rate": 700}
-        ]
-        return compute_boq_audit_data("উপজেলা সংযোগ সড়ক মেরামত প্রকল্প", "LGED", 2500000.0, default_items, "System", "")
-
-    try:
-        raw_items = json.loads(row.get("items_json") or "[]")
-    except Exception:
-        raw_items = []
-
-    return compute_boq_audit_data(
-        row["project_name"],
-        row["agency"],
-        float(row["allocated_budget"] or 0),
-        raw_items,
-        row.get("updated_by") or "Admin",
-        row.get("updated_at") or ""
-    )
-
-
 class BoqItem(BaseModel):
     item_code: str
     quantity: float
@@ -813,7 +783,6 @@ class BoqItem(BaseModel):
 
 
 class BoqAuditReq(BaseModel):
-    admin_email: str = ""
     project_name: str
     agency: str = "LGED"
     allocated_budget: float
@@ -822,36 +791,47 @@ class BoqAuditReq(BaseModel):
 
 @app.post("/api/boq/audit")
 def audit_boq(req: BoqAuditReq):
-    admin_email = (req.admin_email or "").strip().lower()
-    if not admin_email:
-        raise HTTPException(status_code=403, detail="শুধুমাত্র অ্যাডমিন প্রকল্প ব্যয় তথ্য সম্পাদনা ও অডিট করতে পারবেন।")
+    agency_key = "pwd" if req.agency.upper() == "PWD" else "lged"
+    total_bench, total_quoted, anomalies = 0.0, 0.0, 0
+    line_results = []
 
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT role, email FROM users WHERE LOWER(email) = %s", (admin_email,))
-    u = cur.fetchone()
-    if not u or u.get("role") != "Admin":
-        cur.close()
-        conn.close()
-        raise HTTPException(status_code=403, detail="অনুমতি নেই: শুধুমাত্র অ্যাডমিন অ্যাকাউন্ট থেকে প্রকল্প ব্যয় পরিবর্তন করা যাবে।")
+    for item in req.items:
+        sched = SCHEDULE_RATES.get(item.item_code)
+        if not sched:
+            continue
+        std = sched[agency_key]
+        b_tot, q_tot = std * item.quantity, item.quoted_unit_rate * item.quantity
+        var_pct = round(((item.quoted_unit_rate - std) / std) * 100, 2)
+        if var_pct > 20:
+            anomalies += 1
+        total_bench += b_tot
+        total_quoted += q_tot
+        line_results.append({
+            "name": sched["name"], "unit": sched["unit"], "quantity": item.quantity,
+            "standard_rate": std, "quoted_rate": item.quoted_unit_rate, "benchmark_total": b_tot,
+            "quoted_total": q_tot, "rate_variance_pct": var_pct,
+            "flag": "অতিরিক্ত ব্যয় (>২০%)" if var_pct > 20 else "স্বাভাবিক (NORMAL)"
+        })
 
-    raw_items = [it.model_dump() for it in req.items]
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    budget_var_pct = round(((total_quoted - req.allocated_budget) / req.allocated_budget) * 100, 2) if req.allocated_budget > 0 else 0
+    sched_var_pct = round(((total_quoted - total_bench) / total_bench) * 100, 2) if total_bench > 0 else 0
 
-    cur.execute(
-        "INSERT INTO boq_projects (project_name, agency, allocated_budget, items_json, updated_by, updated_at) VALUES (%s, %s, %s, %s, %s, %s)",
-        (req.project_name.strip(), req.agency.upper(), float(req.allocated_budget), json.dumps(raw_items, ensure_ascii=False), u["email"], now_str)
-    )
-    conn.commit()
-    cur.close()
-    conn.close()
-
-    log_audit("Admin", f"প্রকল্প ব্যয় (BOQ) তথ্য হালনাগাদ ও অডিট ({req.project_name})", "BOQ-AUDIT")
-    return compute_boq_audit_data(req.project_name.strip(), req.agency, float(req.allocated_budget), raw_items, u["email"], now_str)
+    return {
+        "project_name": req.project_name, "agency": req.agency.upper(),
+        "matrix": {
+            "allocated_budget": req.allocated_budget,
+            "benchmark_schedule_cost": round(total_bench, 2),
+            "contractor_quoted_cost": round(total_quoted, 2),
+            "budget_variance_pct": budget_var_pct,
+            "schedule_variance_pct": sched_var_pct
+        },
+        "overall_alert": anomalies > 0, "anomaly_count": anomalies, "items": line_results
+    }
 
 
 class BoqAskReq(BaseModel):
     question: str
+    audit_context: dict = {}
 
 
 @app.post("/api/boq/ask")
@@ -860,32 +840,23 @@ def ask_boq_ai(req: BoqAskReq):
     if not q:
         raise HTTPException(status_code=400, detail="প্রশ্ন খালি রাখা যাবে না।")
 
-    current_audit = get_current_boq()
     rates_summary = "\n".join(
         [f"- {v['name']}: LGED ৳{v['lged']}, PWD ৳{v['pwd']} ({v['unit']})" for v in SCHEDULE_RATES.values()]
     )
-    audit_json = json.dumps(current_audit, ensure_ascii=False)
+    ctx_str = json.dumps(req.audit_context, ensure_ascii=False) if req.audit_context else "কোনো অডিট রিপোর্ট এখনো রান করা হয়নি।"
 
     ai_ans = call_ai_text(
-        f"সরকারি শিডিউল রেট তালিকা:\n{rates_summary}\n\nডাটাবেজে সংরক্ষিত বর্তমান সরকারি প্রকল্পের রিয়েল অডিট তথ্য:\n{audit_json}\n\nনাগরিকের প্রশ্ন: {q}\n\nউপরের রিয়েল প্রকল্পের ডাটা ও সরকারি শিডিউল রেটের আলোকে সহজ বাংলায় নির্ভুল, তথ্যবহুল ও স্পষ্ট উত্তর দিন। কোনো কাল্পনিক সংখ্যা বানাবেন না; সরাসরি উপরের ডাটা থেকে হিসাব ও তথ্য দিন।",
-        system_instruction="আপনি নাগরিক বন্ধু (NagorikBondhu)-এর সরকারি প্রকল্প ব্যয় ও BOQ স্বচ্ছতা AI বিশ্লেষক। ডাটাবেজের রিয়েল তথ্যের ভিত্তিতে নাগরিককে সহায়তা করুন।"
+        f"সরকারি শিডিউল রেট তালিকা:\n{rates_summary}\n\nবর্তমান প্রকল্প অডিট তথ্য:\n{ctx_str}\n\nব্যবহারকারীর প্রশ্ন: {q}\n\nউপরের সরকারি শিডিউল রেট ও প্রকল্পের অডিট তথ্যের আলোকে সহজ বাংলায় স্পষ্ট ও বিশ্লেষণধর্মী উত্তর দিন। কোনো আইটেমের দর সরকারি রেটের চেয়ে ২০%-এর বেশি হলে তা উল্লেখ করুন।",
+        system_instruction="আপনি নাগরিক বন্ধু (NagorikBondhu)-এর সরকারি প্রকল্প ব্যয় ও BOQ অডিট বিশেষজ্ঞ AI সহায়ক।"
     )
 
     if ai_ans:
-        return {"source_type": "BOQ AI বিশ্লেষক (Live Data)", "answer": ai_ans}
+        return {"source_type": "BOQ AI বিশ্লেষক (OpenAI)", "answer": ai_ans}
 
-    m = current_audit["matrix"]
-    items_txt = "\n".join([
-        f"• {i['name']}: পরিমাণ {i['quantity']} {i['unit']}, সরকারি দর ৳{i['standard_rate']}, প্রস্তাবিত দর ৳{i['quoted_rate']} ({i['rate_variance_pct']}%, {i['flag']})"
-        for i in current_audit["items"]
-    ])
-    fallback_ans = (
-        f"প্রকল্প: {current_audit['project_name']} ({current_audit['agency']} শিডিউল)\n"
-        f"বরাদ্দকৃত বাজেট: ৳{m['allocated_budget']:,.0f} | সরকারি শিডিউল মূল্য: ৳{m['benchmark_schedule_cost']:,.0f} | প্রস্তাবিত মূল্য: ৳{m['contractor_quoted_cost']:,.0f}\n"
-        f"বাজেট পার্থক্য: {m['budget_variance_pct']}% | শিডিউল পার্থক্য: {m['schedule_variance_pct']}%\n\n"
-        f"আইটেমভিত্তিক হিসাব:\n{items_txt}"
-    )
-    return {"source_type": "BOQ রিয়েল ডাটা রিপোর্ট", "answer": fallback_ans}
+    return {
+        "source_type": "BOQ অডিট সহায়ক",
+        "answer": f"আপনার প্রশ্নটি গৃহীত হয়েছে। সরকারি LGED ও PWD শিডিউল অনুযায়ী কোনো কাজের দর নির্ধারিত শিডিউল রেটের চেয়ে ২০%-এর বেশি হলে সেটিকে অতিরিক্ত ব্যয় হিসেবে চিহ্নিত করা হয়। উপরের 'আর্থিক ও দর অডিট চালান' বাটনে ক্লিক করে প্রতিটি আইটেমের বিস্তারিত পার্থক্য যাচাই করতে পারেন।"
+    }
 
 
 class HazardReq(BaseModel):
