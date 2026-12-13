@@ -15,11 +15,19 @@
       font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
       font-size: 15px;
       overflow-x: hidden;
+      background: radial-gradient(circle at top right, #ecfdf5 0%, #f8fafc 45%, #f1f5f9 100%);
     }
     .nav-active {
-      background: linear-gradient(90deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.03) 100%);
+      background: linear-gradient(90deg, rgba(16,185,129,0.26) 0%, rgba(245,158,11,0.08) 100%);
       color: #ffffff;
-      border-left: 4px solid #10b981;
+      border-left: 4px solid #f59e0b;
+      box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.35);
+    }
+    .civic-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      box-shadow: 0 10px 25px -10px rgba(6, 78, 59, 0.08);
     }
     #map { height: 340px; width: 100%; border-radius: 1rem; z-index: 1; }
     @media (min-width: 768px) {
@@ -34,7 +42,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200">
+<body class="text-slate-800 antialiased selection:bg-emerald-200">
 
   <!-- TOAST NOTIFICATIONS -->
   <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-[9999] space-y-2 pointer-events-none flex flex-col items-center sm:items-end"></div>
@@ -47,8 +55,7 @@
       <!-- Left Panel -->
       <div class="lg:col-span-5 bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-900 text-white p-6 sm:p-8 md:p-12 flex flex-col justify-between relative overflow-hidden">
         <div class="space-y-4 sm:space-y-6 relative z-10">
-          <!-- Custom নাগরিক বন্ধু (NagorikBondhu) Professional Corporate Vector Emblem -->
-          <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-slate-900 via-emerald-950 to-emerald-900 rounded-2xl flex items-center justify-center shadow-xl border border-emerald-500/40 p-2.5">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-slate-900 via-emerald-950 to-emerald-900 rounded-2xl flex items-center justify-center shadow-xl border border-amber-400/40 p-2.5">
             <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="নাগরিক বন্ধু লোগো">
               <defs>
                 <linearGradient id="nbShieldGradModal" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
@@ -61,18 +68,18 @@
                 </linearGradient>
               </defs>
               <path d="M32 5L53 13.5V30.5C53 44.2 44.1 54.4 32 59C19.9 54.4 11 44.2 11 30.5V13.5L32 5Z" fill="#022c22" stroke="url(#nbShieldGradModal)" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#34d399" stroke-opacity="0.3" stroke-width="1.2"/>
+              <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1.2"/>
               <circle cx="32" cy="20.5" r="5.2" fill="#ef4444"/>
               <circle cx="32" cy="20.5" r="7.5" stroke="#ef4444" stroke-opacity="0.35" stroke-width="1.2"/>
               <path d="M20 31.5L32 42.5L44 31.5" stroke="url(#nbRibbonGradModal)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M23.5 26.5L32 34.2L40.5 26.5" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="32" cy="48.5" r="2" fill="#10b981"/>
+              <circle cx="32" cy="48.5" r="2" fill="#f59e0b"/>
             </svg>
           </div>
           <div class="space-y-2 sm:space-y-3">
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/20 px-3 py-1 rounded-md border border-emerald-500/30">এনআইডি যাচাইকৃত প্ল্যাটফর্ম</span>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/15 px-3 py-1 rounded-md border border-amber-400/30">এনআইডি যাচাইকৃত প্ল্যাটফর্ম</span>
             <h2 class="text-2xl sm:text-3xl font-extrabold leading-snug">নাগরিক বন্ধু (NagorikBondhu)</h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">আপনার এলাকার যেকোনো নাগরিক সমস্যা নিয়ে সরকারি নিয়ম অনুযায়ী অভিযোগ প্রস্তুত করুন, অভিযোগের অবস্থা ট্র্যাক করুন এবং সরকারি সেবার সঠিক তথ্য জানুন।</p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">আপনার এলাকার যেকোনো নাগরিক সমস্যা নিয়ে সরকারি নিয়ম অনুযায়ী অভিযোগ প্রস্তুত করুন, প্রোফাইল থেকে অভিযোগের অবস্থা ট্র্যাক করুন এবং সরকারি সেবার সঠিক তথ্য জানুন।</p>
           </div>
         </div>
         <div class="pt-5 sm:pt-8 mt-4 sm:mt-0 border-t border-slate-800 text-xs text-slate-400">
@@ -105,7 +112,7 @@
               <button type="button" onclick="togglePasswordVisibility('modalPassword', this)" class="absolute inset-y-0 right-3 flex items-center text-slate-600 hover:text-slate-900 text-xs font-bold" aria-label="পাসওয়ার্ড দেখুন">Show</button>
             </div>
           </div>
-          <button onclick="executeUserLogin()" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-3.5 rounded-xl shadow-md transition">
+          <button onclick="executeUserLogin()" class="w-full bg-gradient-to-r from-emerald-900 to-emerald-700 hover:from-emerald-950 hover:to-emerald-800 text-white font-bold py-3.5 rounded-xl shadow-md transition">
             লগইন করুন
           </button>
         </div>
@@ -160,7 +167,7 @@
     </div>
   </div>
 
-  <!-- ADMIN MODAL (HIDDEN FROM INTERFACE) -->
+  <!-- ADMIN MODAL -->
   <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white max-w-sm w-full p-6 sm:p-7 rounded-3xl shadow-2xl space-y-4 border border-amber-300 relative">
       <button onclick="document.getElementById('adminLoginModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 font-bold">✕</button>
@@ -174,34 +181,6 @@
         <input id="admPassword" type="password" class="w-full p-3 border rounded-xl text-sm" value="admin123" />
         <button onclick="executeAdminLogin()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm shadow">
           অ্যাডমিন প্রবেশ করুন
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- USER PROFILE UPDATE MODAL -->
-  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white max-w-md w-full p-6 sm:p-7 rounded-3xl shadow-2xl space-y-4 relative border border-slate-200">
-      <button onclick="document.getElementById('userProfileModal').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 font-bold">✕</button>
-      <div class="space-y-1">
-        <h2 class="text-xl font-extrabold text-slate-900">প্রোফাইল ও পাসওয়ার্ড আপডেট</h2>
-        <p class="text-xs text-slate-500">আপনার নাম পরিবর্তন করতে বা নতুন পাসওয়ার্ড সেট করতে নিচের তথ্য পূরণ করুন।</p>
-      </div>
-      <div class="space-y-3 pt-2">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">আপনার পূর্ণ নাম</label>
-          <input id="updName" type="text" class="w-full p-3 border rounded-xl text-sm bg-slate-50" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">বর্তমান পাসওয়ার্ড (আবশ্যক)</label>
-          <input id="updCurrentPass" type="password" class="w-full p-3 border rounded-xl text-sm bg-slate-50" placeholder="••••••••" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">নতুন পাসওয়ার্ড (পরিবর্তন না করলে খালি রাখুন)</label>
-          <input id="updNewPass" type="password" class="w-full p-3 border rounded-xl text-sm bg-slate-50" placeholder="••••••••" />
-        </div>
-        <button onclick="executeProfileUpdate()" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-3 rounded-xl text-sm shadow">
-          পরিবর্তন সংরক্ষণ করুন
         </button>
       </div>
     </div>
@@ -240,9 +219,9 @@
   </div>
 
   <!-- TOP GOVERNANCE HEADER -->
-  <header class="bg-emerald-950 text-slate-100 text-xs px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-emerald-900 sticky top-0 z-40">
+  <header class="bg-gradient-to-r from-emerald-950 via-slate-950 to-emerald-950 text-slate-100 text-xs px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-amber-500/25 sticky top-0 z-40">
     <div class="flex items-center gap-2 max-w-full lg:max-w-3xl">
-      <span class="bg-red-600 text-white font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded text-[10px] sm:text-[11px] shrink-0">
+      <span class="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-extrabold px-2.5 py-0.5 sm:py-1 rounded text-[10px] sm:text-[11px] shrink-0">
         নাগরিক সহায়তা
       </span>
       <p class="text-emerald-100 leading-snug text-[11px] sm:text-xs truncate sm:whitespace-normal">
@@ -251,22 +230,26 @@
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3 ml-auto w-full sm:w-auto justify-between sm:justify-end">
-      <div id="sessionUserBadge" class="hidden items-center gap-1.5 bg-emerald-900 px-2.5 py-1 rounded-full border border-emerald-700 text-[11px] text-emerald-200 font-semibold truncate max-w-[160px]">
+      <div id="sessionUserBadge" onclick="openProfileTab()" title="প্রোফাইল ও অভিযোগ ট্র্যাকার খুলুন" class="hidden cursor-pointer items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 px-2.5 py-1 rounded-full border border-emerald-700 text-[11px] text-emerald-200 font-semibold truncate max-w-[170px] transition">
         <span id="sessionBadgeText" class="truncate">ভিজিটর মোড</span>
       </div>
 
       <div class="relative ml-auto sm:ml-0">
-        <button onclick="openHeaderAuth()" id="headerLoginBtn" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs shadow-sm transition cursor-pointer">
+        <button onclick="openHeaderAuth()" id="headerLoginBtn" class="bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white font-bold px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs shadow-sm border border-amber-400/25 transition cursor-pointer">
           🔐 নাগরিক লগইন / নিবন্ধন
         </button>
 
-        <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-slate-800">
-          <div class="px-4 py-2 border-b border-slate-100">
+        <div id="userDropdownMenu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-slate-800">
+          <div class="px-4 py-2.5 border-b border-slate-100">
             <p id="dropUserName" class="font-bold text-sm truncate">ব্যবহারকারীর নাম</p>
             <p id="dropUserRole" class="text-xs text-slate-500">নাগরিক</p>
           </div>
-          <button onclick="openProfileModal()" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 font-semibold text-slate-700">⚙️ প্রোফাইল ও পাসওয়ার্ড পরিবর্তন</button>
-          <button onclick="executeUserLogout()" class="w-full text-left px-4 py-2.5 text-xs hover:bg-red-50 text-red-600 font-bold">🚪 লগআউট করুন</button>
+          <button onclick="openProfileTab()" class="w-full text-left px-4 py-2.5 text-xs hover:bg-emerald-50 font-bold text-emerald-900 flex items-center gap-2">
+            <span>👤</span> <span>আমার প্রোফাইল ও অভিযোগ ট্র্যাকার</span>
+          </button>
+          <button onclick="executeUserLogout()" class="w-full text-left px-4 py-2.5 text-xs hover:bg-red-50 text-red-600 font-bold flex items-center gap-2 border-t border-slate-100 mt-1">
+            <span>🚪</span> <span>লগআউট করুন</span>
+          </button>
         </div>
       </div>
     </div>
@@ -278,7 +261,7 @@
       <div>
         <div class="p-6 border-b border-slate-800/80">
           <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-900 via-emerald-950 to-emerald-900 border border-emerald-500/40 flex items-center justify-center shadow-lg p-1.5 shrink-0">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-900 via-emerald-950 to-emerald-900 border border-amber-400/40 flex items-center justify-center shadow-lg p-1.5 shrink-0">
               <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="নাগরিক বন্ধু লোগো">
                 <defs>
                   <linearGradient id="nbShieldGradSide" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
@@ -291,17 +274,17 @@
                   </linearGradient>
                 </defs>
                 <path d="M32 5L53 13.5V30.5C53 44.2 44.1 54.4 32 59C19.9 54.4 11 44.2 11 30.5V13.5L32 5Z" fill="#022c22" stroke="url(#nbShieldGradSide)" stroke-width="2.5" stroke-linejoin="round"/>
-                <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#34d399" stroke-opacity="0.3" stroke-width="1.2"/>
+                <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1.2"/>
                 <circle cx="32" cy="20.5" r="5.2" fill="#ef4444"/>
                 <circle cx="32" cy="20.5" r="7.5" stroke="#ef4444" stroke-opacity="0.35" stroke-width="1.2"/>
                 <path d="M20 31.5L32 42.5L44 31.5" stroke="url(#nbRibbonGradSide)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M23.5 26.5L32 34.2L40.5 26.5" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="32" cy="48.5" r="2" fill="#10b981"/>
+                <circle cx="32" cy="48.5" r="2" fill="#f59e0b"/>
               </svg>
             </div>
             <div>
               <h1 class="text-white font-extrabold text-lg tracking-tight">নাগরিক বন্ধু</h1>
-              <p class="text-[11px] text-emerald-400 font-semibold">NagorikBondhu • CivicSphere AI</p>
+              <p class="text-[11px] text-amber-300 font-semibold">NagorikBondhu • CivicSphere AI</p>
             </div>
           </div>
         </div>
@@ -310,14 +293,8 @@
           <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn nav-active w-full text-left px-4 py-2.5 rounded-xl flex items-center gap-3 transition">
             <span>🏠</span> <span>হোম ড্যাশবোর্ড</span>
           </button>
-          <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
-            <span>💬</span> <span>বাংলা এআই সহায়ক (চ্যাট)</span>
-          </button>
           <button onclick="switchTab('assistant')" data-tab="assistant" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
-            <span>✍️</span> <span>এআই অভিযোগ জেনারেটর</span>
-          </button>
-          <button onclick="switchTab('complaints')" data-tab="complaints" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
-            <span>📋</span> <span>অভিযোগ ট্র্যাকার</span>
+            <span>✨</span> <span>এআই সহায়ক ও অভিযোগ তৈরি</span>
           </button>
           <button onclick="switchTab('map')" data-tab="map" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
             <span>🗺️</span> <span>স্মার্ট সমস্যা মানচিত্র</span>
@@ -326,25 +303,25 @@
             <span>📄</span> <span>ডকুমেন্ট সহায়ক (PDF)</span>
           </button>
           <button onclick="switchTab('boq')" data-tab="boq" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
-            <span>💰</span> <span>প্রকল্প ব্যয় অডিট (BOQ)</span>
+            <span>💰</span> <span>প্রকল্প ব্যয় অডিট (BOQ + AI)</span>
           </button>
           <button onclick="switchTab('consumer')" data-tab="consumer" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
             <span>🏷️</span> <span>ভোক্তা অধিকার (১৬১২১)</span>
           </button>
-          <button onclick="switchTab('anticorruption')" data-tab="anticorruption" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
-            <span>🛡️</span> <span>দুর্নীতি প্রতিরোধ (১০৬)</span>
-          </button>
           <button onclick="switchTab('directory')" data-tab="directory" class="nav-btn w-full text-left px-4 py-2.5 rounded-xl hover:bg-slate-800/70 flex items-center gap-3 transition">
             <span>🌐</span> <span>সরকারি সেবা নির্দেশিকা</span>
           </button>
-          <button id="sidebarAdminBtn" onclick="switchTab('admin')" data-tab="admin" class="nav-btn hidden w-full text-left px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold flex items-center gap-3 transition mt-2">
+          <button id="sidebarProfileBtn" onclick="openProfileTab()" data-tab="profile" class="nav-btn hidden w-full text-left px-4 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold flex items-center gap-3 transition mt-2">
+            <span>👤</span> <span>আমার প্রোফাইল ও ট্র্যাকার</span>
+          </button>
+          <button id="sidebarAdminBtn" onclick="switchTab('admin')" data-tab="admin" class="nav-btn hidden w-full text-left px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold flex items-center gap-3 transition mt-1">
             <span>📊</span> <span>অ্যাডমিন অ্যানালিটিক্স</span>
           </button>
         </nav>
       </div>
 
-      <div class="p-4 m-4 rounded-2xl bg-slate-800/70 border border-slate-700/80 text-xs space-y-2">
-        <p class="font-bold text-emerald-400">জরুরি সরকারি হেল্পলাইন</p>
+      <div class="p-4 m-4 rounded-2xl bg-slate-800/70 border border-amber-500/20 text-xs space-y-2">
+        <p class="font-bold text-amber-300">জরুরি সরকারি হেল্পলাইন</p>
         <div class="flex justify-between"><span>জাতীয় জরুরি সেবা</span><span class="font-bold text-white">৯৯৯</span></div>
         <div class="flex justify-between"><span>দুদক হেল্পলাইন</span><span class="font-bold text-white">১০৬</span></div>
         <div class="flex justify-between"><span>ভোক্তা অধিকার</span><span class="font-bold text-white">১৬১২১</span></div>
@@ -356,10 +333,10 @@
     <main class="flex-1 p-3.5 sm:p-6 md:p-8 max-w-7xl mx-auto w-full space-y-5 sm:space-y-6">
 
       <!-- MOBILE TOP DASHBOARD MENU BAR -->
-      <div class="lg:hidden bg-emerald-950 text-white rounded-2xl shadow-md border border-emerald-800 overflow-hidden">
+      <div class="lg:hidden bg-emerald-950 text-white rounded-2xl shadow-md border border-amber-500/30 overflow-hidden">
         <button onclick="toggleMobileDashboardDrawer()" class="w-full px-4 py-3.5 flex items-center justify-between text-left font-bold text-sm">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-lg bg-slate-900 border border-emerald-500/40 flex items-center justify-center p-1 shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-slate-900 border border-amber-400/40 flex items-center justify-center p-1 shrink-0">
               <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="নাগরিক বন্ধু লোগো">
                 <defs>
                   <linearGradient id="nbShieldGradMob" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
@@ -372,12 +349,12 @@
                   </linearGradient>
                 </defs>
                 <path d="M32 5L53 13.5V30.5C53 44.2 44.1 54.4 32 59C19.9 54.4 11 44.2 11 30.5V13.5L32 5Z" fill="#022c22" stroke="url(#nbShieldGradMob)" stroke-width="2.5" stroke-linejoin="round"/>
-                <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#34d399" stroke-opacity="0.3" stroke-width="1.2"/>
+                <path d="M32 9.5L48.5 16.2V30.2C48.5 41.3 41.4 49.6 32 53.6C22.6 49.6 15.5 41.3 15.5 30.2V16.2L32 9.5Z" stroke="#fbbf24" stroke-opacity="0.35" stroke-width="1.2"/>
                 <circle cx="32" cy="20.5" r="5.2" fill="#ef4444"/>
                 <circle cx="32" cy="20.5" r="7.5" stroke="#ef4444" stroke-opacity="0.35" stroke-width="1.2"/>
                 <path d="M20 31.5L32 42.5L44 31.5" stroke="url(#nbRibbonGradMob)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M23.5 26.5L32 34.2L40.5 26.5" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="32" cy="48.5" r="2" fill="#10b981"/>
+                <circle cx="32" cy="48.5" r="2" fill="#f59e0b"/>
               </svg>
             </div>
             <div>
@@ -385,21 +362,15 @@
               <p id="mobileActivePageLabel" class="text-[11px] text-emerald-300 mt-1">বর্তমান পেজ: হোম ড্যাশবোর্ড • ক্লিক করে মেনু খুলুন</p>
             </div>
           </div>
-          <span id="mobileDrawerArrow" class="text-emerald-300 text-xs font-bold">▼ খুলুন</span>
+          <span id="mobileDrawerArrow" class="text-amber-300 text-xs font-bold">▼ খুলুন</span>
         </button>
 
         <div id="mobileDashboardDrawer" class="hidden bg-slate-900 border-t border-emerald-800/70 p-2.5 space-y-1 text-sm font-semibold">
           <button onclick="mobileSelectTab('overview', 'হোম ড্যাশবোর্ড')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
             <span>🏠</span> <span>হোম ড্যাশবোর্ড</span>
           </button>
-          <button onclick="mobileSelectTab('chat', 'বাংলা এআই সহায়ক (চ্যাট)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
-            <span>💬</span> <span>বাংলা এআই সহায়ক (চ্যাট)</span>
-          </button>
-          <button onclick="mobileSelectTab('assistant', 'এআই অভিযোগ জেনারেটর')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
-            <span>✍️</span> <span>এআই অভিযোগ জেনারেটর</span>
-          </button>
-          <button onclick="mobileSelectTab('complaints', 'অভিযোগ ট্র্যাকার')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
-            <span>📋</span> <span>অভিযোগ ট্র্যাকার</span>
+          <button onclick="mobileSelectTab('assistant', 'এআই সহায়ক ও অভিযোগ তৈরি')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
+            <span>✨</span> <span>এআই সহায়ক ও অভিযোগ তৈরি</span>
           </button>
           <button onclick="mobileSelectTab('map', 'স্মার্ট সমস্যা মানচিত্র')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
             <span>🗺️</span> <span>স্মার্ট সমস্যা মানচিত্র</span>
@@ -407,17 +378,17 @@
           <button onclick="mobileSelectTab('docassistant', 'ডকুমেন্ট সহায়ক (PDF)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
             <span>📄</span> <span>ডকুমেন্ট সহায়ক (PDF)</span>
           </button>
-          <button onclick="mobileSelectTab('boq', 'প্রকল্প ব্যয় অডিট (BOQ)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
-            <span>💰</span> <span>প্রকল্প ব্যয় অডিট (BOQ)</span>
+          <button onclick="mobileSelectTab('boq', 'প্রকল্প ব্যয় অডিট (BOQ + AI)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
+            <span>💰</span> <span>প্রকল্প ব্যয় অডিট (BOQ + AI)</span>
           </button>
           <button onclick="mobileSelectTab('consumer', 'ভোক্তা অধিকার (১৬১২১)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
             <span>🏷️</span> <span>ভোক্তা অধিকার (১৬১২১)</span>
           </button>
-          <button onclick="mobileSelectTab('anticorruption', 'দুর্নীতি প্রতিরোধ (১০৬)')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
-            <span>🛡️</span> <span>দুর্নীতি প্রতিরোধ (১০৬)</span>
-          </button>
           <button onclick="mobileSelectTab('directory', 'সরকারি সেবা নির্দেশিকা')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 text-slate-200 flex items-center gap-2.5">
             <span>🌐</span> <span>সরকারি সেবা নির্দেশিকা</span>
+          </button>
+          <button id="mobileProfileDrawerBtn" onclick="mobileOpenProfileTab()" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 font-bold flex items-center gap-2.5">
+            <span>👤</span> <span>আমার প্রোফাইল ও ট্র্যাকার</span>
           </button>
           <button id="mobileAdminDrawerBtn" onclick="mobileSelectTab('admin', 'অ্যাডমিন অ্যানালিটিক্স')" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/15 text-amber-300 font-bold flex items-center gap-2.5">
             <span>📊</span> <span>অ্যাডমিন অ্যানালিটিক্স</span>
@@ -430,19 +401,19 @@
 
       <!-- 1. HOME DASHBOARD -->
       <section id="tab-overview" class="tab-section space-y-5 sm:space-y-6">
-        <div class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 text-white p-5 sm:p-7 md:p-10 rounded-2xl sm:rounded-3xl shadow-lg border border-emerald-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+        <div class="bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 text-white p-5 sm:p-7 md:p-10 rounded-2xl sm:rounded-3xl shadow-xl border border-amber-400/25 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div class="space-y-2.5 sm:space-y-3 max-w-2xl">
-            <span class="inline-block text-[11px] sm:text-xs font-bold bg-red-600 text-white px-3 py-1 rounded-full">স্বাগতম নাগরিক বন্ধু প্ল্যাটফর্মে</span>
+            <span class="inline-block text-[11px] sm:text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 px-3 py-1 rounded-full">স্বাগতম নাগরিক বন্ধু প্ল্যাটফর্মে</span>
             <h2 class="text-xl sm:text-2xl md:text-4xl font-extrabold leading-tight">সহজ বাংলায় সরকারি সেবার তথ্য জানুন ও নাগরিক অভিযোগ প্রস্তুত করুন</h2>
             <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-              এই প্ল্যাটফর্মের মাধ্যমে আপনি সরকারি সেবার নিয়মাবলি জানতে পারবেন, এলাকার রাস্তাঘাট বা নাগরিক সমস্যার আনুষ্ঠানিক অভিযোগপত্র তৈরি করতে পারবেন এবং আপনার অভিযোগের অগ্রগতি ট্র্যাক করতে পারবেন।
+              এই প্ল্যাটফর্মের মাধ্যমে আপনি সরকারি সেবার নিয়মাবলি জানতে পারবেন, এলাকার রাস্তাঘাট বা নাগরিক সমস্যার আনুষ্ঠানিক অভিযোগপত্র তৈরি করতে পারবেন এবং আপনার প্রোফাইল থেকে অভিযোগের অগ্রগতি ট্র্যাক করতে পারবেন।
             </p>
           </div>
           <div class="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
-            <button onclick="switchTab('assistant')" class="bg-white text-emerald-950 hover:bg-emerald-50 font-bold px-5 py-3 rounded-xl sm:rounded-2xl shadow-lg transition text-xs sm:text-sm text-center">
+            <button onclick="switchTab('assistant'); switchUnifiedAiPanel('complaint');" class="bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 hover:from-amber-300 hover:to-amber-400 font-extrabold px-5 py-3 rounded-xl sm:rounded-2xl shadow-lg transition text-xs sm:text-sm text-center">
               ✍️ নতুন অভিযোগ তৈরি করুন
             </button>
-            <button onclick="switchTab('chat')" class="bg-emerald-700/60 hover:bg-emerald-700 text-white font-semibold px-5 py-3 rounded-xl sm:rounded-2xl border border-emerald-500/40 transition text-xs sm:text-sm text-center">
+            <button onclick="switchTab('assistant'); switchUnifiedAiPanel('chat');" class="bg-emerald-800/70 hover:bg-emerald-700 text-white font-semibold px-5 py-3 rounded-xl sm:rounded-2xl border border-emerald-400/35 transition text-xs sm:text-sm text-center">
               💬 এআই সহায়ককে প্রশ্ন করুন
             </button>
           </div>
@@ -450,19 +421,19 @@
 
         <!-- KPI CARDS -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+          <div class="civic-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl">
             <span class="text-[11px] sm:text-xs font-bold text-slate-500 block">মোট অভিযোগ</span>
             <p id="kpiTotalComplaints" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">0</p>
           </div>
-          <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+          <div class="civic-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl">
             <span class="text-[11px] sm:text-xs font-bold text-amber-600 block">অপেক্ষমাণ (Pending)</span>
             <p id="kpiPending" class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-1.5 sm:mt-2">0</p>
           </div>
-          <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+          <div class="civic-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl">
             <span class="text-[11px] sm:text-xs font-bold text-blue-600 block">চলমান (In Progress)</span>
             <p id="kpiInProgress" class="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-1.5 sm:mt-2">0</p>
           </div>
-          <div class="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm">
+          <div class="civic-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl">
             <span class="text-[11px] sm:text-xs font-bold text-emerald-700 block">সমাধানকৃত (Resolved)</span>
             <p id="kpiResolved" class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1.5 sm:mt-2">0</p>
           </div>
@@ -470,18 +441,18 @@
 
         <!-- RECENT COMPLAINTS & MINI MAP PREVIEW -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-          <div class="lg:col-span-7 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <div class="lg:col-span-7 civic-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-4">
             <div class="flex justify-between items-center gap-2">
               <div>
                 <h3 class="font-extrabold text-base sm:text-lg text-slate-900">সাম্প্রতিক অভিযোগসমূহ</h3>
-                <p class="text-[11px] sm:text-xs text-slate-500">সর্বশেষ সংরক্ষিত অভিযোগের তালিকা</p>
+                <p class="text-[11px] sm:text-xs text-slate-500">সর্বশেষ সংরক্ষিত অভিযোগের তালিকা (বিস্তারিত ট্র্যাক করতে প্রোফাইলে যান)</p>
               </div>
-              <button onclick="switchTab('complaints')" class="text-xs font-bold text-emerald-800 hover:underline shrink-0">সব দেখুন →</button>
+              <button onclick="openProfileTab()" class="text-xs font-bold text-emerald-800 hover:underline shrink-0">প্রোফাইলে সব দেখুন →</button>
             </div>
             <div id="homeRecentComplaints" class="space-y-3"></div>
           </div>
 
-          <div class="lg:col-span-5 bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-3">
+          <div class="lg:col-span-5 civic-card p-4 sm:p-6 rounded-2xl sm:rounded-3xl space-y-3">
             <div class="flex justify-between items-center gap-2">
               <div>
                 <h3 class="font-extrabold text-base sm:text-lg text-slate-900">এলাকাভিত্তিক সমস্যা মানচিত্র</h3>
@@ -494,116 +465,124 @@
         </div>
       </section>
 
-      <!-- 2. BANGLA AI ASSISTANT (CHAT INTERFACE) -->
-      <section id="tab-chat" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm space-y-5">
-          <div class="border-b pb-4">
-            <span class="inline-block text-xs font-bold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full">বাংলা ও ইংরেজি প্রশ্নোত্তর সহায়ক</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">বাংলা এআই নাগরিক সহায়ক (Bangla AI Assistant)</h2>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              <strong>কীভাবে ব্যবহার করবেন:</strong> নিচের প্রস্তাবিত প্রশ্নগুলোতে ক্লিক করুন অথবা আপনার নিজের প্রশ্ন বাংলা বা ইংরেজিতে লিখে পাঠান। এখানে ডেমো নির্দেশিকা এবং যাচাইকৃত সরকারি ওয়েবসাইটের লিংক আলাদাভাবে দেখানো হয়।
-            </p>
-          </div>
+      <!-- 2. BANGLA AI CHAT + AI COMPLAINT GENERATOR -->
+      <section id="tab-assistant" class="tab-section hidden space-y-5 sm:space-y-6">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <span class="inline-block text-xs font-bold bg-gradient-to-r from-emerald-900 to-teal-800 text-amber-300 px-3 py-1 rounded-full">
+                ✨ সমন্বিত এআই সহায়ক ও অভিযোগ স্টুডিও
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">বাংলা এআই সহায়ক ও অভিযোগপত্র জেনারেটর</h2>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                একই প্ল্যাটফর্ম থেকে বাংলায় সরকারি সেবার নিয়ম জানুন এবং প্রযোজ্য আইন ও দপ্তর উল্লেখ করে আনুষ্ঠানিক অভিযোগপত্র তৈরি করুন।
+              </p>
+            </div>
 
-          <!-- Suggested Questions -->
-          <div class="space-y-2">
-            <p class="text-xs font-bold text-slate-500">প্রস্তাবিত সাধারণ প্রশ্ন (ক্লিক করে উত্তর দেখুন):</p>
-            <div class="flex flex-col sm:flex-row flex-wrap gap-2">
-              <button onclick="askSuggestedChat('জন্ম নিবন্ধন সংশোধন করার নিয়ম কী?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
-                📌 জন্ম নিবন্ধন সংশোধন করার নিয়ম কী?
+            <!-- Mode Switcher -->
+            <div class="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shrink-0 self-start lg:self-center">
+              <button id="aiSubTabComplaintBtn" onclick="switchUnifiedAiPanel('complaint')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900 text-white shadow-sm transition">
+                ✍️ অভিযোগপত্র জেনারেটর
               </button>
-              <button onclick="askSuggestedChat('ভাঙা রাস্তা বা ড্রেনের সমস্যার অভিযোগ কোথায় করব?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
-                📌 ভাঙা রাস্তার অভিযোগ কোথায় করব?
-              </button>
-              <button onclick="askSuggestedChat('সরকারি সেবার জন্য সাধারণত কী কী কাগজপত্র লাগে?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
-                📌 সরকারি সেবার জন্য সাধারণত কী কী কাগজপত্র লাগে?
+              <button id="aiSubTabChatBtn" onclick="switchUnifiedAiPanel('chat')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                💬 বাংলা এআই সহায়ক (চ্যাট)
               </button>
             </div>
           </div>
 
-          <!-- Chat History Box -->
-          <div id="chatMessagesBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 h-72 sm:h-80 overflow-y-auto space-y-4">
-            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-emerald-200 shadow-sm max-w-2xl">
-              <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">স্বাগতম বার্তা</span>
-              <p class="text-xs sm:text-sm text-slate-800 mt-1.5 leading-relaxed">আসসালামু আলাইকুম! আমি নাগরিক বন্ধু এআই সহায়ক। জন্ম নিবন্ধন, পাসপোর্ট, ভোক্তা অধিকার বা এলাকার রাস্তাঘাটের অভিযোগ সম্পর্কে যেকোনো প্রশ্ন করুন।</p>
+          <!-- COMPLAINT GENERATOR FORM -->
+          <div id="unifiedPanelComplaint" class="space-y-5 sm:space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">জেলা নির্বাচন করুন *</label>
+                <select id="compDistrict" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50">
+                  <option value="ঢাকা">ঢাকা (Dhaka)</option>
+                  <option value="চট্টগ্রাম">চট্টগ্রাম (Chattogram)</option>
+                  <option value="রাজশাহী">রাজশাহী (Rajshahi)</option>
+                  <option value="খুলনা">খুলনা (Khulna)</option>
+                  <option value="সিলেট">সিলেট (Sylhet)</option>
+                  <option value="বরিশাল">বরিশাল (Barishal)</option>
+                  <option value="রংপুর">রংপুর (Rangpur)</option>
+                  <option value="ময়মনসিংহ">ময়মনসিংহ (Mymensingh)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">এলাকা / উপজেলা / ওয়ার্ড *</label>
+                <input id="compArea" type="text" placeholder="যেমন: মিরপুর ১০, আশুলিয়া, ধানমন্ডি" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">সমস্যার ধরন (Category)</label>
+                <select id="compCategory" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50">
+                  <option value="ক্ষতিগ্রস্ত রাস্তা">ক্ষতিগ্রস্ত রাস্তা (Damaged Road)</option>
+                  <option value="জলাবদ্ধতা">জলাবদ্ধতা ও ড্রেন (Waterlogging)</option>
+                  <option value="বর্জ্য ব্যবস্থাপনা">বর্জ্য ব্যবস্থাপনা (Waste Management)</option>
+                  <option value="নষ্ট সড়কবাতি">নষ্ট সড়কবাতি (Broken Streetlight)</option>
+                  <option value="ভোক্তা অধিকার">অতিরিক্ত দাম / ভোক্তা অধিকার</option>
+                  <option value="দুর্নীতি ও ঘুষ">দুর্নীতি বা ঘুষ দাবি</option>
+                </select>
+              </div>
             </div>
-          </div>
 
-          <!-- Chat Input -->
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="chatInput" type="text" onkeypress="if(event.key==='Enter') sendChatMessage()" placeholder="এখানে আপনার প্রশ্ন লিখুন..." class="flex-1 border border-slate-300 rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
-            <button onclick="sendChatMessage()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow shrink-0">
-              জিজ্ঞাসা করুন →
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">নির্দিষ্ট স্থান বা ল্যান্ডমার্ক (ঐচ্ছিক)</label>
+                <input id="compLandmark" type="text" placeholder="যেমন: সরকারি প্রাথমিক বিদ্যালয়ের সামনে" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">প্রমাণ হিসেবে ছবি আপলোড করুন (ঐচ্ছিক)</label>
+                <input id="compPhotoInput" type="file" accept="image/*,.pdf" onchange="handlePhotoSelect(this)" class="w-full rounded-xl border border-slate-300 p-2 text-xs bg-slate-50" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">সমস্যার বিস্তারিত বিবরণ লিখুন *</label>
+              <textarea id="aiPrompt" rows="4" class="w-full rounded-2xl border border-slate-300 p-3.5 sm:p-4 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none bg-slate-50" placeholder="উদাহরণ: আমাদের এলাকার প্রধান সড়কের মাঝখানে বড় গর্ত তৈরি হয়েছে এবং ম্যানহোলের ঢাকনা খোলা থাকায় প্রতিদিন দুর্ঘটনা ঘটছে..."></textarea>
+            </div>
+
+            <button onclick="analyzeIssue()" id="analyzeBtn" class="w-full sm:w-auto bg-gradient-to-r from-emerald-900 to-emerald-700 hover:from-emerald-950 hover:to-emerald-800 text-white font-bold px-6 py-3.5 rounded-2xl shadow-md transition text-sm">
+              ✨ অভিযোগপত্র তৈরি করুন (Generate Complaint)
             </button>
           </div>
-        </div>
-      </section>
 
-      <!-- 3. AI COMPLAINT GENERATOR -->
-      <section id="tab-assistant" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 space-y-5 sm:space-y-6">
-          <div class="border-b pb-4">
-            <span class="inline-block text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">ধাপ ১: সমস্যার তথ্য দিন</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">এআই অভিযোগ জেনারেটর (AI Complaint Generator)</h2>
-            <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              <strong>কীভাবে কাজ করে:</strong> আপনার এলাকার সমস্যাটি নিচের ফর্মে লিখুন, জেলা ও এলাকা নির্বাচন করুন এবং প্রয়োজনে ছবি সংযুক্ত করুন। এরপর <strong>"অভিযোগপত্র তৈরি করুন"</strong> বাটনে ক্লিক করলে এআই স্বয়ংক্রিয়ভাবে সঠিক সরকারি দপ্তর ও আইন উল্লেখ করে একটি আনুষ্ঠানিক অভিযোগপত্র তৈরি করে দেবে।
+          <!-- BANGLA AI ASSISTANT CHAT PANEL -->
+          <div id="unifiedPanelChat" class="hidden space-y-5">
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <strong>কীভাবে ব্যবহার করবেন:</strong> নিচের প্রস্তাবিত প্রশ্নগুলোতে ক্লিক করুন অথবা আপনার নিজের প্রশ্ন বাংলা বা ইংরেজিতে লিখে পাঠান। এখানে ডেমো নির্দেশিকা এবং যাচাইকৃত সরকারি ওয়েবসাইটের লিংক আলাদাভাবে দেখানো হয়।
             </p>
-          </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">জেলা নির্বাচন করুন *</label>
-              <select id="compDistrict" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50">
-                <option value="ঢাকা">ঢাকা (Dhaka)</option>
-                <option value="চট্টগ্রাম">চট্টগ্রাম (Chattogram)</option>
-                <option value="রাজশাহী">রাজশাহী (Rajshahi)</option>
-                <option value="খুলনা">খুলনা (Khulna)</option>
-                <option value="সিলেট">সিলেট (Sylhet)</option>
-                <option value="বরিশাল">বরিশাল (Barishal)</option>
-                <option value="রংপুর">রংপুর (Rangpur)</option>
-                <option value="ময়মনসিংহ">ময়মনসিংহ (Mymensingh)</option>
-              </select>
+            <div class="space-y-2">
+              <p class="text-xs font-bold text-slate-500">প্রস্তাবিত সাধারণ প্রশ্ন (ক্লিক করে উত্তর দেখুন):</p>
+              <div class="flex flex-col sm:flex-row flex-wrap gap-2">
+                <button onclick="askSuggestedChat('জন্ম নিবন্ধন সংশোধন করার নিয়ম কী?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
+                  📌 জন্ম নিবন্ধন সংশোধন করার নিয়ম কী?
+                </button>
+                <button onclick="askSuggestedChat('ভাঙা রাস্তা বা ড্রেনের সমস্যার অভিযোগ কোথায় করব?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
+                  📌 ভাঙা রাস্তার অভিযোগ কোথায় করব?
+                </button>
+                <button onclick="askSuggestedChat('সরকারি সেবার জন্য সাধারণত কী কী কাগজপত্র লাগে?')" class="text-left sm:text-center text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3.5 py-2.5 rounded-xl font-semibold transition">
+                  📌 সরকারি সেবার জন্য সাধারণত কী কী কাগজপত্র লাগে?
+                </button>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">এলাকা / উপজেলা / ওয়ার্ড *</label>
-              <input id="compArea" type="text" placeholder="যেমন: মিরপুর ১০, আশুলিয়া, ধানমন্ডি" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50" />
+
+            <div id="chatMessagesBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 h-72 sm:h-80 overflow-y-auto space-y-4">
+              <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-emerald-200 shadow-sm max-w-2xl">
+                <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">স্বাগতম বার্তা</span>
+                <p class="text-xs sm:text-sm text-slate-800 mt-1.5 leading-relaxed">আসসালামু আলাইকুম! আমি নাগরিক বন্ধু এআই সহায়ক। জন্ম নিবন্ধন, পাসপোর্ট, ভোক্তা অধিকার বা এলাকার রাস্তাঘাটের অভিযোগ সম্পর্কে যেকোনো প্রশ্ন করুন।</p>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">সমস্যার ধরন (Category)</label>
-              <select id="compCategory" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50">
-                <option value="ক্ষতিগ্রস্ত রাস্তা">ক্ষতিগ্রস্ত রাস্তা (Damaged Road)</option>
-                <option value="জলাবদ্ধতা">জলাবদ্ধতা ও ড্রেন (Waterlogging)</option>
-                <option value="বর্জ্য ব্যবস্থাপনা">বর্জ্য ব্যবস্থাপনা (Waste Management)</option>
-                <option value="নষ্ট সড়কবাতি">নষ্ট সড়কবাতি (Broken Streetlight)</option>
-                <option value="ভোক্তা অধিকার">অতিরিক্ত দাম / ভোক্তা অধিকার</option>
-                <option value="দুর্নীতি ও ঘুষ">দুর্নীতি বা ঘুষ দাবি</option>
-              </select>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="chatInput" type="text" onkeypress="if(event.key==='Enter') sendChatMessage()" placeholder="এখানে আপনার প্রশ্ন লিখুন..." class="flex-1 border border-slate-300 rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none" />
+              <button onclick="sendChatMessage()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow shrink-0">
+                জিজ্ঞাসা করুন →
+              </button>
             </div>
           </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">নির্দিষ্ট স্থান বা ল্যান্ডমার্ক (ঐচ্ছিক)</label>
-              <input id="compLandmark" type="text" placeholder="যেমন: সরকারি প্রাথমিক বিদ্যালয়ের সামনে" class="w-full rounded-xl border border-slate-300 p-3 text-sm bg-slate-50" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">প্রমাণ হিসেবে ছবি আপলোড করুন (ঐচ্ছিক)</label>
-              <input id="compPhotoInput" type="file" accept="image/*,.pdf" onchange="handlePhotoSelect(this)" class="w-full rounded-xl border border-slate-300 p-2 text-xs bg-slate-50" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">সমস্যার বিস্তারিত বিবরণ লিখুন *</label>
-            <textarea id="aiPrompt" rows="4" class="w-full rounded-2xl border border-slate-300 p-3.5 sm:p-4 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none bg-slate-50" placeholder="উদাহরণ: আমাদের এলাকার প্রধান সড়কের মাঝখানে বড় গর্ত তৈরি হয়েছে এবং ম্যানহোলের ঢাকনা খোলা থাকায় প্রতিদিন দুর্ঘটনা ঘটছে..."></textarea>
-          </div>
-
-          <button onclick="analyzeIssue()" id="analyzeBtn" class="w-full sm:w-auto bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3.5 rounded-2xl shadow-md transition text-sm">
-            ✨ অভিযোগপত্র তৈরি করুন (Generate Complaint)
-          </button>
         </div>
 
         <!-- GENERATED DRAFT EDIT & SAVE -->
-        <div id="aiResultCard" class="hidden bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border-2 border-emerald-600/30 space-y-5">
+        <div id="aiResultCard" class="hidden civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-2 border-emerald-600/30 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
             <div>
               <span class="inline-block text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">ধাপ ২: খসড়া যাচাই, সম্পাদনা ও সংরক্ষণ</span>
@@ -627,29 +606,141 @@
           <div class="flex flex-col sm:flex-row gap-3">
             <input type="text" id="evidenceNote" placeholder="সংযুক্ত ছবির নাম বা প্রমাণ নোট" class="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm bg-white" />
             <button onclick="requireAuthBeforeAction('saveComplaint')" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3 rounded-xl shadow-md text-sm shrink-0">
-              💾 সংরক্ষণ করুন ও ট্র্যাকিং আইডি নিন →
+              💾 সংরক্ষণ করুন ও প্রোফাইলে ট্র্যাক করুন →
             </button>
           </div>
         </div>
       </section>
 
-      <!-- 4. COMPLAINT TRACKER -->
-      <section id="tab-complaints" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 space-y-5">
+      <!-- 3. PROFESSIONAL USER PROFILE & INTEGRATED COMPLAINT TRACKER -->
+      <section id="tab-profile" class="tab-section hidden space-y-6">
+        <!-- Profile Hero Banner -->
+        <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 text-white p-6 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl border border-amber-400/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div class="flex items-center gap-4 sm:gap-5">
+            <div id="profAvatarInitial" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 font-extrabold text-2xl sm:text-3xl flex items-center justify-center shadow-lg shrink-0">
+              ন
+            </div>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="profHeroName" class="text-xl sm:text-2xl font-extrabold text-white">নাগরিক প্রোফাইল</h2>
+                <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full">✓ NID যাচাইকৃত</span>
+              </div>
+              <p id="profHeroEmail" class="text-xs sm:text-sm text-emerald-200 font-mono">user@gmail.com</p>
+              <p id="profHeroMeta" class="text-xs text-slate-300">অ্যাকাউন্ট ধরন: Citizen • নিবন্ধন তারিখ: ২০২৬</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 w-full md:w-auto">
+            <button onclick="switchTab('assistant'); switchUnifiedAiPanel('complaint');" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs shadow transition">
+              + নতুন অভিযোগ করুন
+            </button>
+            <button onclick="executeUserLogout()" class="bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 font-bold px-4 py-2.5 rounded-xl text-xs transition">
+              🚪 লগআউট
+            </button>
+          </div>
+        </div>
+
+        <!-- Profile Information View & Password-Protected Update Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Read-Only Citizen Identity Card -->
+          <div class="lg:col-span-5 civic-card p-5 sm:p-7 rounded-2xl sm:rounded-3xl space-y-5">
+            <div class="border-b border-slate-200 pb-3.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded">নাগরিক তথ্য কার্ড</span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">বর্তমান প্রোফাইল বিবরণ</h3>
+            </div>
+
+            <div class="space-y-3.5 text-xs sm:text-sm">
+              <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex justify-between items-center gap-2">
+                <span class="text-slate-500 font-semibold">পূর্ণ নাম</span>
+                <span id="profViewName" class="font-bold text-slate-900 text-right">—</span>
+              </div>
+              <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex justify-between items-center gap-2">
+                <span class="text-slate-500 font-semibold">ইমেইল ঠিকানা</span>
+                <span id="profViewEmail" class="font-mono font-bold text-slate-900 text-right">—</span>
+              </div>
+              <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex justify-between items-center gap-2">
+                <span class="text-slate-500 font-semibold">মোবাইল নম্বর</span>
+                <span id="profViewPhone" class="font-mono font-bold text-slate-900 text-right">—</span>
+              </div>
+              <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex justify-between items-center gap-2">
+                <span class="text-slate-500 font-semibold">জাতীয় পরিচয়পত্র (NID)</span>
+                <span id="profViewNid" class="font-mono font-bold text-emerald-900 text-right">—</span>
+              </div>
+              <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex justify-between items-center gap-2">
+                <span class="text-slate-500 font-semibold">জন্ম তারিখ</span>
+                <span id="profViewDob" class="font-mono font-bold text-slate-900 text-right">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Password-Protected Profile Edit Form -->
+          <div class="lg:col-span-7 civic-card p-5 sm:p-7 rounded-2xl sm:rounded-3xl space-y-5">
+            <div class="border-b border-slate-200 pb-3.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded">সুরক্ষিত তথ্য হালনাগাদ</span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">প্রোফাইল তথ্য ও পাসওয়ার্ড আপডেট করুন</h3>
+              <p class="text-xs text-slate-500 mt-0.5">তথ্য পরিবর্তন সংরক্ষণ করতে নিচে আপনার বর্তমান পাসওয়ার্ড প্রদান করা বাধ্যতামূলক।</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">পূর্ণ নাম *</label>
+                <input id="profUpdName" type="text" class="w-full p-3 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">মোবাইল নম্বর (১১ ডিজিট)</label>
+                <input id="profUpdPhone" type="tel" maxlength="11" placeholder="01XXXXXXXXX" class="w-full p-3 border border-slate-300 rounded-xl text-sm font-mono bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">NID নম্বর</label>
+                <input id="profUpdNid" type="text" class="w-full p-3 border border-slate-300 rounded-xl text-sm font-mono bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">জন্ম তারিখ</label>
+                <input id="profUpdDob" type="date" class="w-full p-3 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-bold text-red-700 mb-1">বর্তমান পাসওয়ার্ড (আবশ্যক) *</label>
+                <div class="relative">
+                  <input id="profUpdCurrentPass" type="password" placeholder="বর্তমান পাসওয়ার্ড দিন" class="w-full p-3 pr-14 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  <button type="button" onclick="togglePasswordVisibility('profUpdCurrentPass', this)" class="absolute inset-y-0 right-3 flex items-center text-slate-600 hover:text-slate-900 text-xs font-bold">Show</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">নতুন পাসওয়ার্ড (ঐচ্ছিক)</label>
+                <div class="relative">
+                  <input id="profUpdNewPass" type="password" placeholder="পরিবর্তন না করলে খালি রাখুন" class="w-full p-3 pr-14 border border-slate-300 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  <button type="button" onclick="togglePasswordVisibility('profUpdNewPass', this)" class="absolute inset-y-0 right-3 flex items-center text-slate-600 hover:text-slate-900 text-xs font-bold">Show</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="executeProfileUpdate()" class="w-full sm:w-auto bg-gradient-to-r from-emerald-900 to-emerald-700 hover:from-emerald-950 hover:to-emerald-800 text-white font-bold px-6 py-3 rounded-xl text-sm shadow-md transition">
+                💾 পাসওয়ার্ড যাচাই করে তথ্য আপডেট করুন
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated Complaint Tracker Inside Profile -->
+        <div class="civic-card p-5 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">অভিযোগ ট্র্যাকার (Complaint Tracker)</h2>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded">ব্যক্তিগত অভিযোগ ড্যাশবোর্ড</span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">আমার অভিযোগ ট্র্যাকার (Complaint Tracker)</h3>
               <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                <strong>নির্দেশিকা:</strong> আপনার সংরক্ষিত সকল অভিযোগের তালিকা নিচে দেওয়া আছে। যেকোনো অভিযোগের <strong>"বিস্তারিত ও ইতিহাস"</strong> বাটনে ক্লিক করে পূর্ণাঙ্গ খসড়া ও স্ট্যাটাস পরিবর্তনের ইতিহাস দেখতে পারবেন।
+                আপনার সংরক্ষিত সকল অভিযোগের তালিকা নিচে দেওয়া আছে। যেকোনো অভিযোগের <strong>"বিস্তারিত ও ইতিহাস"</strong> বাটনে ক্লিক করে পূর্ণাঙ্গ খসড়া ও স্ট্যাটাস পরিবর্তনের ইতিহাস দেখতে পারবেন।
               </p>
             </div>
-            <button onclick="loadComplaints()" class="text-xs bg-slate-900 text-white font-bold px-4 py-2.5 rounded-xl shrink-0 self-start sm:self-auto">↻ তালিকা রিফ্রেশ করুন</button>
+            <button onclick="loadComplaints()" class="text-xs bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl shrink-0 self-start sm:self-auto">↻ তালিকা রিফ্রেশ করুন</button>
           </div>
 
           <div id="complaintsEmptyState" class="hidden text-center py-10 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
             <p class="text-base sm:text-lg font-bold text-slate-700">এখনো কোনো অভিযোগ সংরক্ষণ করা হয়নি!</p>
-            <p class="text-xs text-slate-500">নতুন অভিযোগ তৈরি করতে "এআই অভিযোগ জেনারেটর" ব্যবহার করুন।</p>
-            <button onclick="switchTab('assistant')" class="bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">+ অভিযোগ তৈরি করুন</button>
+            <p class="text-xs text-slate-500">নতুন অভিযোগ তৈরি করতে "এআই সহায়ক ও অভিযোগ তৈরি" ব্যবহার করুন।</p>
+            <button onclick="switchTab('assistant'); switchUnifiedAiPanel('complaint');" class="bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl">+ অভিযোগ তৈরি করুন</button>
           </div>
 
           <div id="complaintsTableWrapper" class="overflow-x-auto border border-slate-200 rounded-2xl">
@@ -671,9 +762,9 @@
         </div>
       </section>
 
-      <!-- 5. SMART ISSUE MAP -->
+      <!-- 4. SMART ISSUE MAP -->
       <section id="tab-map" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 space-y-5">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5">
           <div class="border-b pb-4">
             <span class="inline-block text-xs font-bold bg-red-100 text-red-800 px-3 py-1 rounded-full">ডেমো ও লাইভ জিওস্পেশাল ডাটা</span>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">স্মার্ট নাগরিক সমস্যা মানচিত্র (Smart Issue Map)</h2>
@@ -682,7 +773,6 @@
             </p>
           </div>
 
-          <!-- Filter Bar -->
           <div class="flex flex-col sm:flex-row gap-3 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border">
             <select id="mapFilterCat" onchange="filterAndRenderHazards()" class="w-full sm:w-auto rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-bold bg-white">
               <option value="ALL">সকল ক্যাটাগরি (All Categories)</option>
@@ -735,9 +825,9 @@
         </div>
       </section>
 
-      <!-- 6. DOCUMENT ASSISTANT (PDF Q&A) -->
+      <!-- 5. DOCUMENT ASSISTANT (PDF Q&A) -->
       <section id="tab-docassistant" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 space-y-5 sm:space-y-6">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6">
           <div class="border-b pb-4">
             <span class="inline-block text-xs font-bold bg-blue-100 text-blue-900 px-3 py-1 rounded-full">সরাসরি পিডিএফ (PDF) বিশ্লেষণ</span>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">সরকারি নির্দেশিকা ডকুমেন্ট সহায়ক (Document Assistant)</h2>
@@ -769,14 +859,15 @@
         </div>
       </section>
 
-      <!-- 7. BOQ AUDIT -->
+      <!-- 6. BOQ AUDIT + AI ASSISTANT -->
       <section id="tab-boq" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200 space-y-5 sm:space-y-6">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">সরকারি প্রকল্পের ব্যয় ও BOQ স্বচ্ছতা অডিট</h2>
+              <span class="inline-block text-xs font-bold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-full">✨ AI-সমন্বিত প্রকল্প ব্যয় অডিট</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">সরকারি প্রকল্পের ব্যয় ও BOQ স্বচ্ছতা অডিট</h2>
               <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                <strong>নির্দেশিকা:</strong> স্থানীয় রাস্তা বা কালভার্ট নির্মাণের দরপত্রের (BOQ) রেটগুলো LGED বা PWD-এর সরকারি শিডিউল রেটের সাথে তুলনা করে অতিরিক্ত ব্যয় যাচাই করুন।
+                <strong>নির্দেশিকা:</strong> স্থানীয় রাস্তা বা কালভার্ট নির্মাণের দরপত্রের (BOQ) রেটগুলো LGED বা PWD-এর সরকারি শিডিউল রেটের সাথে তুলনা করে অতিরিক্ত ব্যয় যাচাই করুন এবং নিচের AI সহায়কের মাধ্যমে প্রকল্প ব্যয় সম্পর্কে যেকোনো প্রশ্ন করুন।
               </p>
             </div>
             <div class="flex gap-2 shrink-0">
@@ -804,7 +895,7 @@
           </button>
         </div>
 
-        <div id="boqResultPanel" class="hidden bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border space-y-5 sm:space-y-6">
+        <div id="boqResultPanel" class="hidden civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6">
           <div id="boqAlertBanner" class="p-4 rounded-xl border font-bold text-xs sm:text-sm"></div>
           <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
             <div class="p-3.5 sm:p-4 bg-slate-50 rounded-2xl border"><span class="text-[11px] sm:text-xs text-slate-500 font-bold">বরাদ্দকৃত বাজেট</span><p id="mAllocated" class="text-base sm:text-lg font-extrabold mt-1">৳০</p></div>
@@ -820,11 +911,46 @@
             </table>
           </div>
         </div>
+
+        <!-- BOQ AI ASSISTANT PANEL -->
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-2 border-emerald-600/25 space-y-4">
+          <div class="border-b border-slate-200 pb-3.5">
+            <span class="inline-block text-xs font-bold bg-gradient-to-r from-emerald-900 to-teal-800 text-amber-300 px-3 py-1 rounded-full">🤖 AI প্রকল্প ব্যয় বিশ্লেষক</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-2">প্রকল্প ব্যয় ও BOQ অডিট সম্পর্কে AI-কে জিজ্ঞাসা করুন</h3>
+            <p class="text-xs text-slate-600 mt-1">LGED/PWD শিডিউল রেট, অতিরিক্ত দর বা বর্তমান প্রকল্পের অডিট ফলাফল বিশ্লেষণ করতে প্রশ্ন লিখুন।</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="askSuggestedBoqAi('এই প্রকল্পের কোন আইটেমে অতিরিক্ত ব্যয় ধরা হয়েছে এবং কেন?')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-2 rounded-xl font-semibold transition">
+              💡 কোন আইটেমে অতিরিক্ত ব্যয় ধরা হয়েছে?
+            </button>
+            <button onclick="askSuggestedBoqAi('LGED এবং PWD শিডিউল রেটের মধ্যে পার্থক্য কী?')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-2 rounded-xl font-semibold transition">
+              💡 LGED ও PWD শিডিউল রেটের পার্থক্য কী?
+            </button>
+            <button onclick="askSuggestedBoqAi('প্রকল্প ব্যয়ে অসঙ্গতি পাওয়া গেলে নাগরিক হিসেবে কী পদক্ষেপ নেওয়া উচিত?')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 px-3 py-2 rounded-xl font-semibold transition">
+              💡 ব্যয়ে অসঙ্গতি পেলে করণীয় কী?
+            </button>
+          </div>
+
+          <div id="boqAiChatBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:p-4 max-h-72 overflow-y-auto space-y-3">
+            <div class="bg-white p-3.5 rounded-2xl border border-emerald-200 shadow-sm text-xs sm:text-sm text-slate-800">
+              <span class="text-[10px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded">BOQ AI সহায়ক</span>
+              <p class="mt-1.5">স্বাগতম! উপরের প্রকল্পের ব্যয় অডিট চালিয়ে অথবা সরাসরি LGED/PWD শিডিউল রেট ও প্রকল্পের খরচ সম্পর্কে যেকোনো প্রশ্ন করুন।</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="boqAiInput" type="text" onkeypress="if(event.key==='Enter') askBoqAi()" placeholder="প্রকল্প ব্যয় বা দরপত্রের অসঙ্গতি নিয়ে প্রশ্ন লিখুন..." class="flex-1 border border-slate-300 rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-700 focus:outline-none bg-white" />
+            <button onclick="askBoqAi()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow shrink-0">
+              AI-কে জিজ্ঞাসা করুন →
+            </button>
+          </div>
+        </div>
       </section>
 
-      <!-- 8. CONSUMER RIGHTS -->
+      <!-- 7. CONSUMER RIGHTS -->
       <section id="tab-consumer" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border space-y-5 sm:space-y-6 max-w-3xl">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5 sm:space-y-6 max-w-3xl">
           <div class="border-b pb-4">
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">ভোক্তা অধিকার ও ২৫% নাগরিক পুরস্কার ক্যালকুলেটর</h2>
             <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
@@ -844,19 +970,9 @@
         </div>
       </section>
 
-      <!-- 9. ANTI-CORRUPTION -->
-      <section id="tab-anticorruption" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border space-y-4">
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">গোপনীয় দুর্নীতি প্রতিরোধ ও হুইসেলব্লোয়ার সুরক্ষা নির্দেশিকা</h2>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            <strong>জনস্বার্থ-সংশ্লিষ্ট তথ্য প্রকাশ (সুরক্ষা প্রদান) আইন, ২০১১</strong> অনুযায়ী কোনো নাগরিক জনস্বার্থে দুর্নীতির তথ্য প্রকাশ করলে তার পরিচয় গোপন রাখা হয় এবং তাকে আইনি সুরক্ষা প্রদান করা হয়। ঘুষ বা দুর্নীতির অভিযোগ জানাতে সরাসরি দুদকের টোল-ফ্রি হেল্পলাইন <strong>১০৬</strong>-এ কল করুন।
-          </p>
-        </div>
-      </section>
-
-      <!-- 10. GOVERNMENT SERVICES DIRECTORY -->
+      <!-- 8. GOVERNMENT SERVICES DIRECTORY -->
       <section id="tab-directory" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border space-y-5">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">যাচাইকৃত সরকারি সেবা ও পোর্টাল নির্দেশিকা</h2>
@@ -868,9 +984,9 @@
         </div>
       </section>
 
-      <!-- 11. ADMIN ANALYTICS -->
+      <!-- 9. ADMIN ANALYTICS -->
       <section id="tab-admin" class="tab-section hidden space-y-5 sm:space-y-6">
-        <div class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl shadow-sm border border-amber-300 space-y-6">
+        <div class="civic-card p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl border-amber-300 space-y-6">
           <div class="border-b pb-4">
             <span class="inline-block text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">ডেমো ও লাইভ পরিসংখ্যান ড্যাশবোর্ড</span>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">অ্যাডমিন অ্যানালিটিক্স ও অডিট লেজার (Admin Analytics)</h2>
@@ -884,7 +1000,6 @@
             <div class="p-4 bg-purple-50 border rounded-2xl"><span class="text-xs text-purple-800 font-bold">ম্যাপে পিনকৃত সমস্যা</span><p id="admHazards" class="text-2xl font-extrabold mt-1">0</p></div>
           </div>
 
-          <!-- CHARTS ROW -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
             <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border">
               <h4 class="text-xs font-bold text-slate-700 mb-3">অভিযোগের ধরন (Categories)</h4>
@@ -920,6 +1035,7 @@
     let mapInstance = null;
     let miniMapInstance = null;
     let mapLayers = [];
+    let lastBoqAuditResult = null;
     let allHazardsData = [
       { id: 101, title: "মিরপুর ১০ গোলচত্বর সংলগ্ন ভাঙা সড়ক", category: "ক্ষতিগ্রস্ত রাস্তা", lat: 23.8069, lng: 90.3687, status: "Open", upvotes: 14 },
       { id: 102, title: "ধানমন্ডি ২৭ ড্রেনেজ জলাবদ্ধতা", category: "জলাবদ্ধতা", lat: 23.7561, lng: 90.3752, status: "In Progress", upvotes: 9 },
@@ -951,8 +1067,8 @@
     let extractedPdfText = "";
     let chartInstances = {};
     let localRegisteredUsers = [
-      { full_name: "তনয় বিশ্বাস", email: "tanay@gmail.com", phone: "01711000000", password: "citizen123", role: "Citizen", nid_masked: "1995******234" },
-      { full_name: "সিস্টেম অ্যাডমিন", email: "admin@civicsphere.gov.bd", phone: "01811000000", password: "admin123", role: "Admin", nid_masked: "ADMIN-001" }
+      { full_name: "তনয় বিশ্বাস বন্ধন", email: "tanay@gmail.com", phone: "01711000000", password: "citizen123", role: "Citizen", nid_number: "2000269874512", dob: "2000-04-22", created_at: "2026-01-02", nid_masked: "****-****-4512" },
+      { full_name: "সিস্টেম অ্যাডমিনিস্ট্রেটর", email: "admin@civicsphere.gov.bd", phone: "01811000000", password: "admin123", role: "Admin", nid_number: "1995547891234", dob: "1995-05-12", created_at: "2026-01-01", nid_masked: "****-****-1234" }
     ];
 
     function showToast(message, type = "success") {
@@ -970,6 +1086,29 @@
       setTimeout(() => toast.remove(), 4000);
     }
 
+    function switchUnifiedAiPanel(panel) {
+      const compPanel = document.getElementById('unifiedPanelComplaint');
+      const chatPanel = document.getElementById('unifiedPanelChat');
+      const compBtn = document.getElementById('aiSubTabComplaintBtn');
+      const chatBtn = document.getElementById('aiSubTabChatBtn');
+      const resCard = document.getElementById('aiResultCard');
+
+      if (!compPanel || !chatPanel || !compBtn || !chatBtn) return;
+
+      if (panel === 'chat') {
+        compPanel.classList.add('hidden');
+        if (resCard) resCard.classList.add('hidden');
+        chatPanel.classList.remove('hidden');
+        chatBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900 text-white shadow-sm transition";
+        compBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      } else {
+        chatPanel.classList.add('hidden');
+        compPanel.classList.remove('hidden');
+        compBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900 text-white shadow-sm transition";
+        chatBtn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      }
+    }
+
     function downloadTextFile(filename, content) {
       const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -983,15 +1122,15 @@
     }
 
     function downloadDraftComplaint() {
-      const txt = document.getElementById("resDraft").value || "";
+      const txt = document.getElementById('resDraft').value || "";
       if (!txt.trim()) return showToast("ডাউনলোড করার মতো কোনো খসড়া নেই।", "warn");
       downloadTextFile("NagorikBondhu_Complaint_Draft.txt", txt);
       showToast("অভিযোগপত্র ডাউনলোড হয়েছে!");
     }
 
     function downloadModalComplaint() {
-      const id = document.getElementById("detTrackingId").textContent || "Complaint";
-      const txt = document.getElementById("detDraftText").textContent || "";
+      const id = document.getElementById('detTrackingId').textContent || "Complaint";
+      const txt = document.getElementById('detDraftText').textContent || "";
       downloadTextFile(`${id}_NagorikBondhu.txt`, txt);
       showToast("অভিযোগ রিপোর্ট ডাউনলোড হয়েছে!");
     }
@@ -1047,6 +1186,16 @@
       switchTab(tabId);
     }
 
+    function mobileOpenProfileTab() {
+      const drawer = document.getElementById('mobileDashboardDrawer');
+      const arrow = document.getElementById('mobileDrawerArrow');
+      const activeLabel = document.getElementById('mobileActivePageLabel');
+      if (drawer) drawer.classList.add('hidden');
+      if (arrow) arrow.textContent = '▼ খুলুন';
+      if (activeLabel) activeLabel.textContent = `বর্তমান পেজ: আমার প্রোফাইল ও ট্র্যাকার`;
+      openProfileTab();
+    }
+
     function applyAdminVisibility(isAdmin) {
       const sideBtn = document.getElementById('sidebarAdminBtn');
       const mobDrawerBtn = document.getElementById('mobileAdminDrawerBtn');
@@ -1059,28 +1208,34 @@
       }
     }
 
-    // AUTH & PROFILE UI
     function updateAuthUI(user) {
       currentUser = user;
       const loginBtn = document.getElementById('headerLoginBtn');
       const badge = document.getElementById('sessionUserBadge');
       const dropdown = document.getElementById('userDropdownMenu');
+      const sideProfBtn = document.getElementById('sidebarProfileBtn');
+      const mobProfBtn = document.getElementById('mobileProfileDrawerBtn');
 
       if (user) {
         loginBtn.textContent = `👤 ${user.full_name.split(' ')[0]} ▾`;
         loginBtn.onclick = () => dropdown.classList.toggle('hidden');
         badge.classList.remove('hidden');
         badge.classList.add('flex');
-        document.getElementById('sessionBadgeText').textContent = `✓ ${user.full_name} (${user.role})`;
+        document.getElementById('sessionBadgeText').textContent = `👤 ${user.full_name} (${user.role})`;
         document.getElementById('dropUserName').textContent = user.full_name;
-        document.getElementById('dropUserRole').textContent = user.role;
+        document.getElementById('dropUserRole').textContent = `${user.email} • ${user.role}`;
+        if (sideProfBtn) sideProfBtn.classList.remove('hidden');
+        if (mobProfBtn) mobProfBtn.classList.remove('hidden');
         applyAdminVisibility(user.role === 'Admin');
+        populateProfileView();
       } else {
         loginBtn.textContent = `🔐 নাগরিক লগইন / নিবন্ধন`;
         loginBtn.onclick = openHeaderAuth;
         badge.classList.remove('flex');
         badge.classList.add('hidden');
         dropdown.classList.add('hidden');
+        if (sideProfBtn) sideProfBtn.classList.add('hidden');
+        if (mobProfBtn) mobProfBtn.classList.add('hidden');
         applyAdminVisibility(false);
       }
     }
@@ -1106,22 +1261,73 @@
       switchTab('overview');
     }
 
-    function openProfileModal() {
-      document.getElementById('userDropdownMenu').classList.add('hidden');
-      if (!currentUser) return openHeaderAuth();
-      document.getElementById('updName').value = currentUser.full_name;
-      document.getElementById('updCurrentPass').value = "";
-      document.getElementById('updNewPass').value = "";
-      document.getElementById('userProfileModal').classList.remove('hidden');
+    function populateProfileView() {
+      if (!currentUser) return;
+      const initial = (currentUser.full_name || "ন").trim().charAt(0);
+      document.getElementById('profAvatarInitial').textContent = initial;
+      document.getElementById('profHeroName').textContent = currentUser.full_name || "নাগরিক ব্যবহারকারী";
+      document.getElementById('profHeroEmail').textContent = currentUser.email || "";
+      document.getElementById('profHeroMeta').textContent = `অ্যাকাউন্ট ধরন: ${currentUser.role || 'Citizen'} • নিবন্ধন: ${currentUser.created_at || '২০২৬'}`;
+
+      document.getElementById('profViewName').textContent = currentUser.full_name || "—";
+      document.getElementById('profViewEmail').textContent = currentUser.email || "—";
+      document.getElementById('profViewPhone').textContent = currentUser.phone || "যুক্ত করা হয়নি";
+      document.getElementById('profViewNid').textContent = currentUser.nid_number || currentUser.nid_masked || "—";
+      document.getElementById('profViewDob').textContent = currentUser.dob || "—";
+
+      document.getElementById('profUpdName').value = currentUser.full_name || "";
+      document.getElementById('profUpdPhone').value = currentUser.phone || "";
+      document.getElementById('profUpdNid').value = currentUser.nid_number || "";
+      document.getElementById('profUpdDob').value = currentUser.dob || "";
+      document.getElementById('profUpdCurrentPass').value = "";
+      document.getElementById('profUpdNewPass').value = "";
+    }
+
+    async function openProfileTab() {
+      const dropdown = document.getElementById('userDropdownMenu');
+      if (dropdown) dropdown.classList.add('hidden');
+
+      if (!currentUser) {
+        pendingAction = 'openProfile';
+        showToast("প্রোফাইল ও অভিযোগ ট্র্যাকার দেখতে আগে লগইন করুন।", "warn");
+        return openHeaderAuth();
+      }
+
+      try {
+        const res = await fetch('/api/auth/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: currentUser.email })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && data.profile) {
+            currentUser = { ...currentUser, ...data.profile };
+          }
+        }
+      } catch (e) {}
+
+      populateProfileView();
+      switchTab('profile');
+      loadComplaints();
     }
 
     async function executeProfileUpdate() {
-      const full_name = document.getElementById('updName').value.trim();
-      const current_password = document.getElementById('updCurrentPass').value;
-      const new_password = document.getElementById('updNewPass').value;
+      if (!currentUser) return openHeaderAuth();
+      const full_name = document.getElementById('profUpdName').value.trim();
+      const phone = document.getElementById('profUpdPhone').value.trim();
+      const nid_number = document.getElementById('profUpdNid').value.trim();
+      const dob = document.getElementById('profUpdDob').value.trim();
+      const current_password = document.getElementById('profUpdCurrentPass').value;
+      const new_password = document.getElementById('profUpdNewPass').value;
 
+      if (!full_name) {
+        showToast("পূর্ণ নাম খালি রাখা যাবে না।", "error");
+        return;
+      }
       if (!current_password) {
-        showToast("প্রোফাইল আপডেট করতে বর্তমান পাসওয়ার্ড দিন।", "error");
+        showToast("তথ্য আপডেট করতে বর্তমান পাসওয়ার্ড দিন।", "error");
+        document.getElementById('profUpdCurrentPass').focus();
         return;
       }
 
@@ -1129,24 +1335,46 @@
         const res = await fetch('/api/auth/update-profile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: currentUser.email, full_name, current_password, new_password })
+          body: JSON.stringify({
+            email: currentUser.email,
+            full_name,
+            phone,
+            nid_number,
+            dob,
+            current_password,
+            new_password
+          })
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
-            currentUser.full_name = data.user.full_name;
-            updateAuthUI(currentUser);
-            document.getElementById('userProfileModal').classList.add('hidden');
-            showToast("প্রোফাইল সফলভাবে আপডেট হয়েছে!");
-            return;
-          }
+        const data = await res.json();
+        if (res.ok && data.success) {
+          currentUser = { ...currentUser, ...data.user };
+          updateAuthUI(currentUser);
+          showToast("আপনার প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে!");
+          return;
+        } else {
+          showToast(data.detail || "প্রোফাইল আপডেট ব্যর্থ হয়েছে।", "error");
+          return;
         }
       } catch (e) {}
 
-      if (full_name) currentUser.full_name = full_name;
+      const localUser = localRegisteredUsers.find(u => u.email.toLowerCase() === currentUser.email.toLowerCase());
+      if (localUser && localUser.password !== current_password) {
+        showToast("বর্তমান পাসওয়ার্ডটি সঠিক নয়।", "error");
+        return;
+      }
+      if (localUser) {
+        localUser.full_name = full_name;
+        localUser.phone = phone;
+        localUser.nid_number = nid_number;
+        localUser.dob = dob;
+        if (new_password.trim()) localUser.password = new_password.trim();
+      }
+      currentUser.full_name = full_name;
+      currentUser.phone = phone;
+      currentUser.nid_number = nid_number;
+      currentUser.dob = dob;
       updateAuthUI(currentUser);
-      document.getElementById('userProfileModal').classList.add('hidden');
-      showToast("প্রোফাইল সফলভাবে আপডেট হয়েছে!");
+      showToast("আপনার প্রোফাইল তথ্য সফলভাবে আপডেট হয়েছে!");
     }
 
     function switchModalMode(mode) {
@@ -1303,7 +1531,6 @@
         }
       } catch (e) {}
 
-      // Fallback if backend DB is unreachable
       if (btn) { btn.disabled = false; btn.textContent = "NID যাচাই ও নিবন্ধন সম্পন্ন করুন"; }
       if (localRegisteredUsers.some(u => u.email.toLowerCase() === payload.email || u.phone === payload.phone)) {
         showToast("এই ইমেইল বা মোবাইল নম্বর দিয়ে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে।", "warn");
@@ -1315,8 +1542,11 @@
         email: payload.email,
         phone: payload.phone,
         password: payload.password,
+        nid_number: payload.nid_number,
+        dob: payload.dob || "2000-01-01",
+        created_at: new Date().toISOString().slice(0, 10),
         role: "Citizen",
-        nid_masked: payload.nid_number.slice(0, 4) + "******" + payload.nid_number.slice(-3)
+        nid_masked: "****-****-" + payload.nid_number.slice(-4)
       });
 
       document.getElementById('modalIdentifier').value = payload.email;
@@ -1338,6 +1568,7 @@
     function executePendingAction(actionName) {
       if (actionName === 'saveComplaint') realSaveComplaint();
       if (actionName === 'pinHazard') realPinHazard(false);
+      if (actionName === 'openProfile') openProfileTab();
       pendingAction = null;
     }
 
@@ -1375,8 +1606,15 @@
     }
 
     function switchTab(tabId) {
+      if (tabId === 'profile' && !currentUser) {
+        pendingAction = 'openProfile';
+        showToast("প্রোফাইল ও অভিযোগ ট্র্যাকার দেখতে আগে লগইন করুন।", "warn");
+        return openHeaderAuth();
+      }
+
       document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.remove('hidden');
 
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active'));
       const activeBtn = document.querySelector(`.nav-btn[data-tab="${tabId}"]`);
@@ -1384,13 +1622,12 @@
 
       if (tabId === 'overview') { loadAdminAnalytics(); loadComplaints(); initMiniMap(); }
       if (tabId === 'admin') loadAdminAnalytics();
-      if (tabId === 'complaints') loadComplaints();
+      if (tabId === 'profile') { populateProfileView(); loadComplaints(); }
       if (tabId === 'map') initMap();
       if (tabId === 'directory') loadAutoSyncedDirectory();
       if (tabId === 'boq') loadBoqPreset('road');
     }
 
-    // BANGLA AI ASSISTANT CHAT (AI API + DEMO FALLBACK)
     function askSuggestedChat(q) {
       document.getElementById('chatInput').value = q;
       sendChatMessage();
@@ -1461,7 +1698,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // COMPLAINT GENERATOR + REAL FILE UPLOAD
     async function handlePhotoSelect(input) {
       if (!input.files || !input.files[0]) return;
       const file = input.files[0];
@@ -1540,7 +1776,7 @@
 
     async function realSaveComplaint() {
       const payload = {
-        citizen_nid: currentUser ? currentUser.nid_masked : "যাচাইকৃত",
+        citizen_nid: currentUser ? (currentUser.nid_masked || currentUser.nid_number) : "যাচাইকৃত",
         domain: document.getElementById('resDomain').textContent,
         department: document.getElementById('resDept').textContent,
         district: document.getElementById('compDistrict').value,
@@ -1558,7 +1794,7 @@
         if (res.ok) {
           const data = await res.json();
           showToast(`অভিযোগ সংরক্ষিত হয়েছে! ট্র্যাকিং আইডি: ${data.tracking_id}`);
-          switchTab('complaints');
+          openProfileTab();
           return;
         }
       } catch (e) {}
@@ -1566,7 +1802,7 @@
       const newTrackingId = `NB-2026-${Math.floor(1000 + Math.random() * 9000)}`;
       allComplaintsData.unshift({
         tracking_id: newTrackingId,
-        created_at: "১৯ নভেম্বর ২০২৬",
+        created_at: new Date().toISOString().slice(0, 10),
         domain: payload.domain,
         department: payload.department,
         district: payload.district,
@@ -1574,14 +1810,13 @@
         status: "Submitted",
         draft_text: payload.draft_text,
         status_history: JSON.stringify([
-          { stage: "Submitted", time: "১৯ নভেম্বর ২০২৬", note: "নাগরিকবন্ধু ট্র্যাকারে সংরক্ষিত হয়েছে" }
+          { stage: "Submitted", time: new Date().toLocaleString('bn-BD'), note: "নাগরিকবন্ধু প্রোফাইল ট্র্যাকারে সংরক্ষিত হয়েছে" }
         ])
       });
       showToast(`অভিযোগ সংরক্ষিত হয়েছে! ট্র্যাকিং আইডি: ${newTrackingId}`);
-      switchTab('complaints');
+      openProfileTab();
     }
 
-    // COMPLAINT TRACKER & DETAILS
     async function loadComplaints() {
       try {
         const res = await fetch('/api/complaints');
@@ -1611,16 +1846,21 @@
         }
       }
 
+      const emptyState = document.getElementById('complaintsEmptyState');
+      const tableWrapper = document.getElementById('complaintsTableWrapper');
+      const tbody = document.getElementById('complaintsTableBody');
+      if (!emptyState || !tableWrapper || !tbody) return;
+
       if (allComplaintsData.length === 0) {
-        document.getElementById('complaintsEmptyState').classList.remove('hidden');
-        document.getElementById('complaintsTableWrapper').classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        tableWrapper.classList.add('hidden');
         return;
       }
 
-      document.getElementById('complaintsEmptyState').classList.add('hidden');
-      document.getElementById('complaintsTableWrapper').classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      tableWrapper.classList.remove('hidden');
 
-      document.getElementById('complaintsTableBody').innerHTML = allComplaintsData.map((c, idx) => `
+      tbody.innerHTML = allComplaintsData.map((c, idx) => `
         <tr class="hover:bg-slate-50">
           <td class="p-3.5 sm:p-4 font-mono font-extrabold text-emerald-900 whitespace-nowrap">${c.tracking_id}</td>
           <td class="p-3.5 sm:p-4 text-xs text-slate-600 whitespace-nowrap">${c.created_at}</td>
@@ -1683,7 +1923,6 @@
       loadAdminAnalytics();
     }
 
-    // MAP & MINI MAP
     function initMiniMap() {
       if (!miniMapInstance) {
         miniMapInstance = L.map('miniMap').setView([23.8103, 90.4125], 11);
@@ -1808,7 +2047,6 @@
       filterAndRenderHazards();
     }
 
-    // DOCUMENT ASSISTANT
     async function processUploadedPdf(input) {
       const file = input.files[0];
       if (!file) return;
@@ -1875,7 +2113,6 @@
         : "আপলোডকৃত PDF ডকুমেন্টে আপনার প্রশ্নের সাথে সরাসরি মিলে এমন কোনো তথ্য খুঁজে পাওয়া যায়নি।";
     }
 
-    // BOQ AUDIT
     function loadBoqPreset(type) {
       const container = document.getElementById('boqRowsContainer');
       if (!container) return;
@@ -1955,6 +2192,8 @@
           };
         });
         data = {
+          project_name: document.getElementById('boqProjectName').value,
+          agency: agency,
           overall_alert: anomalyCount > 0,
           anomaly_count: anomalyCount,
           matrix: {
@@ -1967,6 +2206,8 @@
           items: auditedItems
         };
       }
+
+      lastBoqAuditResult = data;
 
       const banner = document.getElementById('boqAlertBanner');
       banner.className = data.overall_alert ? "p-4 rounded-xl border border-red-300 bg-red-50 text-red-900 font-bold text-xs sm:text-sm" : "p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 font-bold text-xs sm:text-sm";
@@ -1989,7 +2230,68 @@
       document.getElementById('boqResultPanel').classList.remove('hidden');
     }
 
-    // CONSUMER REWARD
+    function askSuggestedBoqAi(q) {
+      document.getElementById('boqAiInput').value = q;
+      askBoqAi();
+    }
+
+    async function askBoqAi() {
+      const input = document.getElementById('boqAiInput');
+      const q = input.value.trim();
+      if (!q) return;
+
+      const box = document.getElementById('boqAiChatBox');
+      box.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-emerald-800 text-white p-3 rounded-2xl max-w-[85%] text-xs sm:text-sm shadow-sm">
+            ${q}
+          </div>
+        </div>
+      `;
+      input.value = "";
+
+      const currentItems = [];
+      document.querySelectorAll('.boq-row').forEach(r => {
+        currentItems.push({
+          item_code: r.querySelector('.boq-code').value,
+          quantity: parseFloat(r.querySelector('.boq-qty').value) || 0,
+          quoted_unit_rate: parseFloat(r.querySelector('.boq-rate').value) || 0
+        });
+      });
+
+      const auditContext = lastBoqAuditResult || {
+        project_name: document.getElementById('boqProjectName').value,
+        agency: document.getElementById('boqAgency').value,
+        allocated_budget: parseFloat(document.getElementById('boqBudget').value) || 0,
+        entered_items: currentItems
+      };
+
+      let reply = null;
+      try {
+        const res = await fetch('/api/boq/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, audit_context: auditContext })
+        });
+        if (res.ok) reply = await res.json();
+      } catch (e) {}
+
+      if (!reply) {
+        reply = {
+          source_type: "BOQ AI বিশ্লেষক",
+          answer: "সরকারি LGED ও PWD শিডিউল রেট অনুযায়ী কোনো কাজের দর নির্ধারিত মানদণ্ডের চেয়ে ২০%-এর বেশি ধরা হলে তা অতিরিক্ত ব্যয় হিসেবে চিহ্নিত হয়। উপরের অডিট টেবিলের লাল চিহ্নিত আইটেমগুলো যাচাই করে সংশ্লিষ্ট দপ্তরে বা GRS পোর্টালে অভিযোগ জানাতে পারেন।"
+        };
+      }
+
+      box.innerHTML += `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-xs sm:text-sm text-slate-800 space-y-1.5">
+          <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded">${reply.source_type}</span>
+          <p class="leading-relaxed whitespace-pre-line">${reply.answer}</p>
+        </div>
+      `;
+      box.scrollTop = box.scrollHeight;
+    }
+
     function calculateConsumerReward() {
       const mrp = parseFloat(document.getElementById('calcMrp').value) || 0;
       const charged = parseFloat(document.getElementById('calcCharged').value) || 0;
@@ -2000,7 +2302,6 @@
       document.getElementById('resReward').textContent = `৳${(fine * 0.25).toLocaleString()}`;
     }
 
-    // DIRECTORY
     async function loadAutoSyncedDirectory() {
       const fallbackServices = [
         { service_name: "কেন্দ্রীয় অভিযোগ প্রতিকার ব্যবস্থা (GRS)", ministry: "মন্ত্রিপরিষদ বিভাগ", fee: "বিনামূল্যে (Free)", sla_timeline: "১৫–৩০ কার্যদিবস", portal_url: "https://grs.gov.bd" },
@@ -2032,7 +2333,6 @@
       `).join('');
     }
 
-    // ADMIN ANALYTICS & CHARTS
     async function loadAdminAnalytics() {
       const pendingCount = allComplaintsData.filter(c => c.status === "Draft" || c.status === "Submitted").length;
       const inProgCount = allComplaintsData.filter(c => c.status === "In Progress").length;
